@@ -653,6 +653,8 @@ Every input a look can set, by page, as it is written in a TextizoFX node. "(ele
 | `RedBlue` | Color (Blue) | Font and Layout | 1 |  |
 | `RedAlpha` | Color (Alpha) | Font and Layout | 1 |  |
 | `FitToFrame` | Fit to Frame | Font and Layout | 1 |  |
+| `Kashida` | Kashida | Font and Layout | 0 | 0 Even, 1 Natural |
+| `TextCase` | Case | Font and Layout | 0 | 0 As Typed, 1 All Caps, 2 Lowercase, 3 Small Caps, 4 All Small Caps |
 
 ### Shading page
 
@@ -1345,6 +1347,24 @@ Every input a look can set, by page, as it is written in a TextizoFX node. "(ele
 | `FxFloatRipple` | Ripple | Float | 0.35 | 0.0 to  |
 | `FxFloatEaseIn` | Ease In (seconds) | Float | 0 | 0.0 to  |
 | `FxFloatSeed` | Float Seed | Float | 0 | 0.0 to  |
+| `FxShakeOn` | Shake | Shake | 0 |  |
+| `FxShakeLetters` | Letters | Shake | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxShakePieces` | Shake By | Shake | 3 | 0 Letters, 1 Words, 2 Lines, 3 Whole Text |
+| `FxShakeAmount` | Shake Amount | Shake | 6 | 0.0 to  |
+| `FxShakeRotation` | Shake Rotation | Shake | 3 | 0.0 to  |
+| `FxShakeSpeed` | Shake Speed | Shake | 12 | 0.0 to  |
+| `FxShakeSmooth` | Smoothness | Shake | 0.5 | 0.0 to  |
+| `FxShakeSeed` | Shake Seed | Shake | 0 | 0.0 to  |
+| `FxDripOn` | Drip | Drip | 0 |  |
+| `FxDripLetters` | Letters | Drip | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxDripAmount` | Drips | Drip | 1 | 0.0 to  |
+| `FxDripLength` | Drip Length | Drip | 80 | 0.0 to  |
+| `FxDripWidth` | Drip Width | Drip | 1 | 0.0 to  |
+| `FxDripVariation` | Length Variation | Drip | 0.6 | 0.0 to  |
+| `FxDripSpeed` | Drip Speed | Drip | 1 | 0.0 to  |
+| `FxDripStart` | Drip Start (seconds) | Drip | 0 | 0.0 to  |
+| `FxDripDrops` | Drops | Drip | 1 | 0.0 to  |
+| `FxDripSeed` | Drip Seed | Drip | 0 | 0.0 to  |
 | `FxGlowOn` | Glow | Glow | 0 |  |
 | `FxGlowLetters` | Letters | Glow | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
 | `FxGlowAmount` | Glow Amount | Glow | 1 | 0.0 to  |

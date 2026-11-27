@@ -1,6 +1,6 @@
 {
  "product": "TextizoFX",
- "version": "1.1",
+ "version": "1.2",
  "state_version": 12,
  "pages": [
   "Text",
@@ -12825,6 +12825,335 @@
    },
    "role": "public"
   },
+  "FxShakeOn": {
+   "label": "Shake",
+   "page": "Effects",
+   "type": "Number",
+   "control": "CheckboxControl",
+   "section": "Shake",
+   "hint": "The text (or each letter, word or line) jolts about, all through the clip. Keyframe Shake Amount for a shake that dies down.",
+   "default": 0,
+   "node": {
+    "name": "FxShakeOn",
+    "kind": "bool"
+   },
+   "role": "public"
+  },
+  "FxShakeLetters": {
+   "label": "Letters",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Shake",
+   "hint": "Which letters it is on: all of them, only the letters selected in the viewer when you chose this (Use Selected Letters picks again), or all but those.",
+   "options": [
+    {
+     "label": "All Letters"
+    },
+    {
+     "label": "Selected Letters"
+    },
+    {
+     "label": "Other Letters"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "FxShakeLetters",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "FxShakeLettersUse": {
+   "label": "Use Selected Letters",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ButtonControl",
+   "section": "Shake",
+   "hint": "Takes the letters selected in the viewer now.",
+   "default": 0,
+   "node": {
+    "name": "FxShakeLettersUse",
+    "kind": "push"
+   },
+   "role": "internal"
+  },
+  "FxShakePieces": {
+   "label": "Shake By",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Shake",
+   "hint": "What shakes as one piece: each letter, each word, each line, or the whole text.",
+   "options": [
+    {
+     "label": "Letters"
+    },
+    {
+     "label": "Words"
+    },
+    {
+     "label": "Lines"
+    },
+    {
+     "label": "Whole Text"
+    }
+   ],
+   "default": 3,
+   "node": {
+    "name": "FxShakePieces",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "FxShakeAmount": {
+   "label": "Shake Amount",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Shake",
+   "hint": "How far it jolts, in % of a letter's height (0: it only twists).",
+   "min": 0.0,
+   "default": 6,
+   "node": {
+    "name": "FxShakeAmount",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxShakeRotation": {
+   "label": "Shake Rotation",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Shake",
+   "hint": "How far it twists, in degrees (0: it only moves).",
+   "min": 0.0,
+   "default": 3,
+   "node": {
+    "name": "FxShakeRotation",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxShakeSpeed": {
+   "label": "Shake Speed",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Shake",
+   "hint": "Jolts a second.",
+   "min": 0.0,
+   "default": 12,
+   "node": {
+    "name": "FxShakeSpeed",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxShakeSmooth": {
+   "label": "Smoothness",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Shake",
+   "hint": "0: it jumps to each new place; 1: it glides from one to the next.",
+   "min": 0.0,
+   "default": 0.5,
+   "node": {
+    "name": "FxShakeSmooth",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxShakeSeed": {
+   "label": "Shake Seed",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Shake",
+   "hint": "Another random pattern for the same settings.",
+   "min": 0.0,
+   "default": 0,
+   "node": {
+    "name": "FxShakeSeed",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripOn": {
+   "label": "Drip",
+   "page": "Effects",
+   "type": "Number",
+   "control": "CheckboxControl",
+   "section": "Drip",
+   "hint": "Drips run down from the letters' lower edges, in the letters' own colours and outlines, and drops fall from them.",
+   "default": 0,
+   "node": {
+    "name": "FxDripOn",
+    "kind": "bool"
+   },
+   "role": "public"
+  },
+  "FxDripLetters": {
+   "label": "Letters",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Drip",
+   "hint": "Which letters it is on: all of them, only the letters selected in the viewer when you chose this (Use Selected Letters picks again), or all but those.",
+   "options": [
+    {
+     "label": "All Letters"
+    },
+    {
+     "label": "Selected Letters"
+    },
+    {
+     "label": "Other Letters"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "FxDripLetters",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "FxDripLettersUse": {
+   "label": "Use Selected Letters",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ButtonControl",
+   "section": "Drip",
+   "hint": "Takes the letters selected in the viewer now.",
+   "default": 0,
+   "node": {
+    "name": "FxDripLettersUse",
+    "kind": "push"
+   },
+   "role": "internal"
+  },
+  "FxDripAmount": {
+   "label": "Drips",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "How many drips: about one a letter at 1, more on wide letters (0: none).",
+   "min": 0.0,
+   "default": 1,
+   "node": {
+    "name": "FxDripAmount",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripLength": {
+   "label": "Drip Length",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "How far the drips run, in % of a letter's height.",
+   "min": 0.0,
+   "default": 80,
+   "node": {
+    "name": "FxDripLength",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripWidth": {
+   "label": "Drip Width",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "How thick the drips are against the letters' strokes.",
+   "min": 0.0,
+   "default": 1,
+   "node": {
+    "name": "FxDripWidth",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripVariation": {
+   "label": "Length Variation",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "How different the drips' lengths are (0: all alike).",
+   "min": 0.0,
+   "default": 0.6,
+   "node": {
+    "name": "FxDripVariation",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripSpeed": {
+   "label": "Drip Speed",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "How fast they run: at 1 each takes about two seconds (0: they stand at their full length).",
+   "min": 0.0,
+   "default": 1,
+   "node": {
+    "name": "FxDripSpeed",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripStart": {
+   "label": "Drip Start (seconds)",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "When the drips start to run, from the clip's start.",
+   "min": 0.0,
+   "default": 0,
+   "node": {
+    "name": "FxDripStart",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripDrops": {
+   "label": "Drops",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "How often a drop falls from each drip's end (0: none).",
+   "min": 0.0,
+   "default": 1,
+   "node": {
+    "name": "FxDripDrops",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxDripSeed": {
+   "label": "Drip Seed",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Drip",
+   "hint": "Another random pattern for the same settings.",
+   "min": 0.0,
+   "default": 0,
+   "node": {
+    "name": "FxDripSeed",
+    "kind": "double"
+   },
+   "role": "public"
+  },
   "FxGlowOn": {
    "label": "Glow",
    "page": "Effects",
@@ -14701,6 +15030,59 @@
    "node": {
     "name": "FitToFrame",
     "kind": "bool"
+   },
+   "role": "public"
+  },
+  "Kashida": {
+   "label": "Kashida",
+   "page": "Text",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Font and Layout",
+   "hint": "Arabic text with Tracking stretches its joins (kashida) instead of opening gaps inside words. Even stretches every join alike; Natural stretches one or two joins a word, as Arabic typesetters do, and moves the word's other gaps to the spaces between words.",
+   "options": [
+    {
+     "label": "Even"
+    },
+    {
+     "label": "Natural"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "Kashida",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "TextCase": {
+   "label": "Case",
+   "page": "Text",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Font and Layout",
+   "hint": "Draws the text in capitals or lowercase, as typed underneath. Small Caps: its lowercase letters as small capitals; All Small Caps: every letter as a small capital.",
+   "options": [
+    {
+     "label": "As Typed"
+    },
+    {
+     "label": "All Caps"
+    },
+    {
+     "label": "Lowercase"
+    },
+    {
+     "label": "Small Caps"
+    },
+    {
+     "label": "All Small Caps"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "TextCase",
+    "kind": "choice"
    },
    "role": "public"
   },
@@ -17480,6 +17862,32 @@
    "default": "",
    "node": {
     "name": "ViewerKeys",
+    "kind": "string"
+   },
+   "role": "internal"
+  },
+  "ViewerTracks": {
+   "label": "Viewer Tracks",
+   "page": "Text",
+   "type": "Text",
+   "control": "TextEditControl",
+   "hidden": true,
+   "default": "",
+   "node": {
+    "name": "ViewerTracks",
+    "kind": "string"
+   },
+   "role": "internal"
+  },
+  "ViewerLetterTracks": {
+   "label": "Viewer Letter Tracks",
+   "page": "Text",
+   "type": "Text",
+   "control": "TextEditControl",
+   "hidden": true,
+   "default": "",
+   "node": {
+    "name": "ViewerLetterTracks",
     "kind": "string"
    },
    "role": "internal"
