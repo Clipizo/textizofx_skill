@@ -1,6 +1,6 @@
 {
  "product": "TextizoFX",
- "version": "1.2",
+ "version": "1.3",
  "state_version": 12,
  "pages": [
   "Text",
@@ -12987,7 +12987,7 @@
    "type": "Number",
    "control": "CheckboxControl",
    "section": "Drip",
-   "hint": "Drips run down from the letters' lower edges, in the letters' own colours and outlines, and drops fall from them.",
+   "hint": "The letters melt: they sag and run down into drips, their own fill, colours and outlines stretching with them, and drops fall from the drips.",
    "default": 0,
    "node": {
     "name": "FxDripOn",
@@ -13150,6 +13150,343 @@
    "default": 0,
    "node": {
     "name": "FxDripSeed",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelOn": {
+   "label": "Bevel",
+   "page": "Effects",
+   "type": "Number",
+   "control": "CheckboxControl",
+   "section": "Bevel",
+   "hint": "The letters lit as raised shapes: their edges catch the light on one side and fall into shade on the other, over their own colours.",
+   "default": 0,
+   "node": {
+    "name": "FxBevelOn",
+    "kind": "bool"
+   },
+   "role": "public"
+  },
+  "FxBevelLetters": {
+   "label": "Letters",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Bevel",
+   "hint": "Which letters it is on: all of them, only the letters selected in the viewer when you chose this (Use Selected Letters picks again), or all but those.",
+   "options": [
+    {
+     "label": "All Letters"
+    },
+    {
+     "label": "Selected Letters"
+    },
+    {
+     "label": "Other Letters"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "FxBevelLetters",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "FxBevelLettersUse": {
+   "label": "Use Selected Letters",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ButtonControl",
+   "section": "Bevel",
+   "hint": "Takes the letters selected in the viewer now.",
+   "default": 0,
+   "node": {
+    "name": "FxBevelLettersUse",
+    "kind": "push"
+   },
+   "role": "internal"
+  },
+  "FxBevelStyle": {
+   "label": "Bevel Style",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Bevel",
+   "hint": "Inner Bevel: the letters' edges slope down to their outline. Outer Bevel: a slope round them. Emboss: both. Pillow Emboss: the letters pressed into the surface round them.",
+   "options": [
+    {
+     "label": "Inner Bevel"
+    },
+    {
+     "label": "Outer Bevel"
+    },
+    {
+     "label": "Emboss"
+    },
+    {
+     "label": "Pillow Emboss"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "FxBevelStyle",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "FxBevelTechnique": {
+   "label": "Technique",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Bevel",
+   "hint": "Smooth: rounded edges. Chisel: flat slopes cut sharp (Hard) or a little softened (Soft).",
+   "options": [
+    {
+     "label": "Smooth"
+    },
+    {
+     "label": "Chisel Hard"
+    },
+    {
+     "label": "Chisel Soft"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "FxBevelTechnique",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "FxBevelDirection": {
+   "label": "Direction",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ComboControl",
+   "section": "Bevel",
+   "hint": "Raised: the letters stand out. Pressed In: they are carved in.",
+   "options": [
+    {
+     "label": "Raised"
+    },
+    {
+     "label": "Pressed In"
+    }
+   ],
+   "default": 0,
+   "node": {
+    "name": "FxBevelDirection",
+    "kind": "choice"
+   },
+   "role": "public"
+  },
+  "FxBevelSize": {
+   "label": "Bevel Size",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "How wide the slopes are, in % of the text's size.",
+   "min": 0.0,
+   "default": 6,
+   "node": {
+    "name": "FxBevelSize",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelDepth": {
+   "label": "Bevel Depth",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "How steep the slopes are, in %: steeper slopes catch more light and shade.",
+   "min": 0.0,
+   "default": 100,
+   "node": {
+    "name": "FxBevelDepth",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelSoften": {
+   "label": "Soften",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "Blurs the slopes, in % of the text's size (0: as the technique makes them).",
+   "min": 0.0,
+   "default": 0,
+   "node": {
+    "name": "FxBevelSoften",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelAngle": {
+   "label": "Light Angle",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "Where the light comes from, in degrees: 90 from above, 0 from the right, 180 from the left.",
+   "default": 120,
+   "node": {
+    "name": "FxBevelAngle",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelAltitude": {
+   "label": "Light Height",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "How high the light is, in degrees: low light shades more; 90 shines straight at the letters.",
+   "min": 0.0,
+   "default": 30,
+   "node": {
+    "name": "FxBevelAltitude",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelHighlight": {
+   "label": "Highlight Amount",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "How bright the slopes facing the light get (0: no highlight).",
+   "min": 0.0,
+   "default": 0.75,
+   "node": {
+    "name": "FxBevelHighlight",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelHighlightColor": {
+   "label": "Highlight Color (Red)",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ColorControl",
+   "section": "Bevel",
+   "default": 1,
+   "node": {
+    "name": "FxBevelHighlightColorRed",
+    "kind": "rgb",
+    "param": "FxBevelHighlightColor",
+    "comp": 0
+   },
+   "role": "public"
+  },
+  "FxBevelHighlightColorGreen": {
+   "label": "Highlight Color (Green)",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ColorControl",
+   "section": "Bevel",
+   "default": 1,
+   "node": {
+    "name": "FxBevelHighlightColorGreen",
+    "kind": "rgb",
+    "param": "FxBevelHighlightColor",
+    "comp": 1
+   },
+   "role": "public"
+  },
+  "FxBevelHighlightColorBlue": {
+   "label": "Highlight Color (Blue)",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ColorControl",
+   "section": "Bevel",
+   "default": 1,
+   "node": {
+    "name": "FxBevelHighlightColorBlue",
+    "kind": "rgb",
+    "param": "FxBevelHighlightColor",
+    "comp": 2
+   },
+   "role": "public"
+  },
+  "FxBevelShadow": {
+   "label": "Shadow Amount",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "How dark the slopes facing away get (0: no shade).",
+   "min": 0.0,
+   "default": 0.75,
+   "node": {
+    "name": "FxBevelShadow",
+    "kind": "double"
+   },
+   "role": "public"
+  },
+  "FxBevelShadowColor": {
+   "label": "Shadow Color (Red)",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ColorControl",
+   "section": "Bevel",
+   "default": 0,
+   "node": {
+    "name": "FxBevelShadowColorRed",
+    "kind": "rgb",
+    "param": "FxBevelShadowColor",
+    "comp": 0
+   },
+   "role": "public"
+  },
+  "FxBevelShadowColorGreen": {
+   "label": "Shadow Color (Green)",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ColorControl",
+   "section": "Bevel",
+   "default": 0,
+   "node": {
+    "name": "FxBevelShadowColorGreen",
+    "kind": "rgb",
+    "param": "FxBevelShadowColor",
+    "comp": 1
+   },
+   "role": "public"
+  },
+  "FxBevelShadowColorBlue": {
+   "label": "Shadow Color (Blue)",
+   "page": "Effects",
+   "type": "Number",
+   "control": "ColorControl",
+   "section": "Bevel",
+   "default": 0,
+   "node": {
+    "name": "FxBevelShadowColorBlue",
+    "kind": "rgb",
+    "param": "FxBevelShadowColor",
+    "comp": 2
+   },
+   "role": "public"
+  },
+  "FxBevelGloss": {
+   "label": "Gloss",
+   "page": "Effects",
+   "type": "Number",
+   "control": "SliderControl",
+   "section": "Bevel",
+   "hint": "A shiny, metal-like glint where the slopes face the light (0: none).",
+   "min": 0.0,
+   "default": 0,
+   "node": {
+    "name": "FxBevelGloss",
     "kind": "double"
    },
    "role": "public"

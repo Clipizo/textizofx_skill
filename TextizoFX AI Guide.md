@@ -1365,6 +1365,25 @@ Every input a look can set, by page, as it is written in a TextizoFX node. "(ele
 | `FxDripStart` | Drip Start (seconds) | Drip | 0 | 0.0 to  |
 | `FxDripDrops` | Drops | Drip | 1 | 0.0 to  |
 | `FxDripSeed` | Drip Seed | Drip | 0 | 0.0 to  |
+| `FxBevelOn` | Bevel | Bevel | 0 |  |
+| `FxBevelLetters` | Letters | Bevel | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxBevelStyle` | Bevel Style | Bevel | 0 | 0 Inner Bevel, 1 Outer Bevel, 2 Emboss, 3 Pillow Emboss |
+| `FxBevelTechnique` | Technique | Bevel | 0 | 0 Smooth, 1 Chisel Hard, 2 Chisel Soft |
+| `FxBevelDirection` | Direction | Bevel | 0 | 0 Raised, 1 Pressed In |
+| `FxBevelSize` | Bevel Size | Bevel | 6 | 0.0 to  |
+| `FxBevelDepth` | Bevel Depth | Bevel | 100 | 0.0 to  |
+| `FxBevelSoften` | Soften | Bevel | 0 | 0.0 to  |
+| `FxBevelAngle` | Light Angle | Bevel | 120 |  |
+| `FxBevelAltitude` | Light Height | Bevel | 30 | 0.0 to  |
+| `FxBevelHighlight` | Highlight Amount | Bevel | 0.75 | 0.0 to  |
+| `FxBevelHighlightColorRed` | Highlight Color (Red) | Bevel | 1 |  |
+| `FxBevelHighlightColorGreen` | Highlight Color (Green) | Bevel | 1 |  |
+| `FxBevelHighlightColorBlue` | Highlight Color (Blue) | Bevel | 1 |  |
+| `FxBevelShadow` | Shadow Amount | Bevel | 0.75 | 0.0 to  |
+| `FxBevelShadowColorRed` | Shadow Color (Red) | Bevel | 0 |  |
+| `FxBevelShadowColorGreen` | Shadow Color (Green) | Bevel | 0 |  |
+| `FxBevelShadowColorBlue` | Shadow Color (Blue) | Bevel | 0 |  |
+| `FxBevelGloss` | Gloss | Bevel | 0 | 0.0 to  |
 | `FxGlowOn` | Glow | Glow | 0 |  |
 | `FxGlowLetters` | Letters | Glow | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
 | `FxGlowAmount` | Glow Amount | Glow | 1 | 0.0 to  |
