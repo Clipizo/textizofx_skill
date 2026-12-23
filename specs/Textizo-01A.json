@@ -226,15 +226,8 @@
       ]
     },
     "ShadingElement1EndGreen": 0.68,
-    "ShadingElement2Gradient": "",
     "ShadingElement2EndGreen": 0.68,
-    "ShadingElement3Gradient": "",
     "ShadingElement3EndGreen": 0.68,
-    "ShadingElement4Gradient": "",
-    "ShadingElement5Gradient": "",
-    "ShadingElement6Gradient": "",
-    "ShadingElement7Gradient": "",
-    "ShadingElement8Gradient": "",
     "InexplosionCurvePresetID": "linear",
     "OuttrackingCurvePresetID": "linear",
     "OutexplosionCurvePresetID": "linear"

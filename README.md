@@ -42,7 +42,7 @@ The My Looks folder is `Documents/Clipizo/TextizoFX/Looks` (Windows and Mac).
 |---|---|
 | `TextizoFX AI Guide.md` | Everything an AI needs to know about TextizoFX's text, animation rows, timing, shading, effects and every control. |
 | `SKILL.md`, `AGENTS.md` | Instructions for AI agents. `CLAUDE.md` and `GEMINI.md` point to them. |
-| `presets/` | TextizoFX's ready looks (the Look menu's), each as a node with every value written out. |
+| `presets/` | TextizoFX's ready looks (the Look menu's), each as a node to load, paste or drop on the Fusion page. |
 | `specs/` | The same looks as short, editable descriptions. |
 | `tools/textizofx_look.py` | Builds, checks and installs looks. Needs Python 3 and nothing else. |
 | `reference/inputs.json` | The list of TextizoFX's controls (made from the plugin itself), which the checker uses. |
@@ -93,7 +93,8 @@ New looks get short names like `TextizoFX-07A`: a number for each look and a let
 
 - **Edit page:** select the TextizoFX clip, click **Load Look...** and pick the file. Your text stays; everything else takes the look.
 - **Look menu:** looks in the My Looks folder are listed there (after DaVinci Resolve starts again).
-- **Fusion page:** paste the code into the Nodes area, or drag the `.setting` file onto it, then connect the node.
+- **Fusion page:** paste the code into the Nodes area, or drag the `.setting` file onto it, then connect the node (TextizoFX 1.2 or later). For lyrics and captions, words can be timed to the sound: tell the AI the second each word is said. A whole song goes into one composition (the guide's section 16).
+- **Looks from before 24 December 2026** lose their animation when pasted or dropped on the Fusion page. Load Look... still reads them, and `python tools/textizofx_look.py fix <file>` mends them.
 - **Your own text:** type it in the Inspector. The animation follows any length of text.
 
 ## License

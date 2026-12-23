@@ -178,13 +178,6 @@
   },
   "motion_blur": false,
   "inputs": {
-    "ShadingElement2Gradient": "",
-    "ShadingElement3Gradient": "",
-    "ShadingElement4Gradient": "",
-    "ShadingElement5Gradient": "",
-    "ShadingElement6Gradient": "",
-    "ShadingElement7Gradient": "",
-    "ShadingElement8Gradient": "",
     "IncenterCurvePresetID": "linear",
     "IntrackingCurvePresetID": "linear",
     "InrotationCurvePresetID": "linear",

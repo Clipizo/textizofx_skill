@@ -5,6 +5,8 @@ Commands:
   build    <spec.json> [<out.setting>]       write a TextizoFX node from a short JSON spec, then check it
   check    <file.setting>... [--frames N]    check a look and print its timing
   to-spec  <file.setting> [<out.json>]       turn a TextizoFX node (or a Textizo preset) into a spec to edit
+  fix      <file.setting> [<out.setting>]    write a look from an older kit (or saved by TextizoFX up to 1.5.7) so that it
+                                             also works pasted or dropped on the Fusion page
   looks                                      the ready looks in presets/
   controls [--page P] [--find TEXT]          TextizoFX's controls: IDs, labels, defaults, menus
   timing   --text "..." --span S --delay D   Start/End Frame and Stagger % for a row
@@ -69,7 +71,7 @@ ARIAL_WIDTHS = dict(zip(
      778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500,
      556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500,
      500, 500, 334, 260, 334, 584]))
-# Measured in TextizoFX (2026-11-24: the drawn width of three samples at Size 1, the widest of the three, against these
+# Measured in TextizoFX (the drawn width of three samples at Size 1, the widest of the three, against these
 # Arial widths); a Bold style multiplies by 1.07. TextizoFX scales each font by its own height, so heavy fonts are less
 # wide than their names suggest (Arial Black 0.87).
 FONT_WIDTH_FACTOR = {"Arial": 0.89, "Arial Black": 0.87, "Verdana": 0.92, "Tahoma": 0.82, "Trebuchet MS": 0.86,
@@ -80,9 +82,23 @@ FONT_WIDTH_FACTOR = {"Arial": 0.89, "Arial Black": 0.87, "Verdana": 0.92, "Tahom
                      "Permanent Marker": 0.8, "Vazirmatn": 0.62}
 COURIER_EM = 0.53  # Courier New: every character, measured as above
 EM_PER_SIZE = 0.064
-CAP_HEIGHT_EM = 0.716
-LINE_HEIGHT_EM = 1.15
-DESCENT_EM = 0.21
+# The same in height: Size 1 makes the font's own height (its ascent and descent) 0.064 of the frame width, and lines step
+# down by just that. From the font files, in shares of it: how high capitals, digits and tall letters reach, how high the
+# small ones, how deep g j p q y go, and how far under Center the baseline of one line lies (Vertical Anchor: Center).
+FONT_HEIGHTS = {"Arial": (0.65, 0.46, 0.19, 0.353), "Arial Black": (0.52, 0.37, 0.15, 0.245), "Verdana": (0.63, 0.45, 0.17, 0.325),
+                "Tahoma": (0.63, 0.45, 0.17, 0.329), "Trebuchet MS": (0.64, 0.45, 0.18, 0.335), "Georgia": (0.67, 0.42, 0.19, 0.344),
+                "Times New Roman": (0.63, 0.4, 0.2, 0.354), "Impact": (0.66, 0.53, 0.09, 0.323), "Comic Sans MS": (0.56, 0.39, 0.21, 0.254),
+                "Courier New": (0.55, 0.37, 0.17, 0.309), "Anton": (0.58, 0.49, 0.08, 0.223), "Bebas Neue": (0.59, 0.58, 0.05, 0.292),
+                "Oswald": (0.55, 0.39, 0.13, 0.24), "Bangers": (0.7, 0.69, 0.05, 0.385), "Archivo Black": (0.68, 0.49, 0.19, 0.363),
+                "Luckiest Guy": (0.75, 0.69, 0.09, 0.352), "Montserrat": (0.61, 0.42, 0.16, 0.307), "Poppins": (0.57, 0.4, 0.2, 0.232),
+                "Kanit": (0.46, 0.32, 0.16, 0.202), "Fredoka": (0.58, 0.39, 0.17, 0.316), "Rubik": (0.62, 0.44, 0.19, 0.316),
+                "Inter": (0.63, 0.45, 0.18, 0.314), "Open Sans": (0.56, 0.39, 0.18, 0.26), "Roboto": (0.65, 0.45, 0.18, 0.323),
+                "Nunito": (0.52, 0.36, 0.14, 0.237), "Barlow": (0.6, 0.43, 0.17, 0.333), "Permanent Marker": (0.54, 0.42, 0.04, 0.239),
+                "Vazirmatn": (0.49, 0.34, 0.14, 0.148)}
+TYPICAL_HEIGHTS = (0.6, 0.43, 0.17, 0.3)
+SMALL_LETTERS = set("acegmnopqrsuvwxyz.,:;-_~ ")
+DEEP_LETTERS = set("gjpqyQ,;()[]{}|@$_/")
+FIT_WIDTH, FIT_HEIGHT = 0.88, 0.84  # the room Fit to Frame keeps the text in, in shares of the frame
 
 
 # --------------------------------------------------------------------------- reading Fusion settings
@@ -277,14 +293,17 @@ def load_inputs():
     if _DATA is None:
         with open(INPUTS_PATH, "r", encoding="utf-8") as handle:
             data = json.load(handle)
-        by_node, by_param = {}, {}
+        by_node, by_param, by_store = {}, {}, {}
         for input_id, spec in data["inputs"].items():
             node = spec.get("node")
             if node:
                 by_node[node["name"]] = input_id
                 by_param.setdefault(node.get("param", node["name"]), []).append(input_id)
+                if node.get("store"):
+                    by_store.setdefault(node.get("param", node["name"]), []).append(input_id)
         data["by_node"] = by_node
         data["by_param"] = by_param
+        data["by_store"] = by_store
         _DATA = data
     return _DATA
 
@@ -427,6 +446,101 @@ def gradient_table(stops):
     return g
 
 
+# --------------------------------------------------------------------------- TextizoStore
+# The rows', overlaps' and effects' settings and the shading elements are no inputs of the node: TextizoFX keeps them itself,
+# in one text input, TextizoStore, a line for each value that isn't its default: name, tab, value (a menu's number, a point's or a
+# colour's numbers joined by commas, a text after "=" with \\, \t, \n and \r written out), and at the end RowExtrasKept, tab, 2.
+# Fusion gives a pasted node only the inputs it has, so written as inputs of their own (as older versions of this kit did) they
+# are lost there and the text comes in letter by letter; Load Look... reads both ways.
+
+STORE = "TextizoStore"
+STORE_END = "RowExtrasKept"
+
+WORDS_SPLINE = "WordsShown"  # the node with Words Shown's keys (Sync to Speech, a spec's words_at)
+
+
+def read_store(text, data, report=None):
+    """{engine input id: value} of TextizoStore's text."""
+    def problem(msg):
+        if report:
+            report.error(STORE + ": " + msg)
+
+    out, ended = {}, False
+    for line in str(text).split("\n"):
+        if not line.strip():
+            continue
+        name, tab, value = line.partition("\t")
+        if not tab:
+            problem('"%s" has no tab between the name and the value (written \\t in the file)' % line[:50])
+            continue
+        if name == STORE_END:
+            ended = value.strip() == "2"
+            continue
+        if name == "PieceFirst":  # (where a cut clip's second piece starts: the clip's, not the look's)
+            continue
+        ids = data["by_store"].get(name)
+        if not ids:
+            if name in data["by_param"] or name in data["by_node"]:
+                problem("%s is an input of the node: write it as %s = Input { Value = ..., }," % (name, name))
+            else:
+                problem("unknown name %s (check the spelling and capitals)" % name)
+            continue
+        if value.startswith("="):
+            plain = re.sub(r"\\(.)", lambda m: {"t": "\t", "n": "\n", "r": "\r"}.get(m.group(1), m.group(1)), value[1:])
+            for input_id in ids:
+                out[input_id] = node_to_engine(data["inputs"][input_id]["node"]["name"], plain, data)[1]
+            continue
+        try:
+            numbers = [float(x) for x in value.split(",")]
+        except ValueError:
+            problem('%s needs numbers joined by commas, or a text after "=": %s' % (name, value[:40]))
+            continue
+        for input_id in ids:
+            node = data["inputs"][input_id]["node"]
+            if node["kind"] == "double2d":
+                v = Table(None)
+                v.items = numbers
+            else:
+                part = node.get("comp", 0) if node["kind"] in ("rgba", "rgb") else 0
+                if part >= len(numbers):
+                    problem("%s needs %d numbers" % (name, part + 1))
+                    continue
+                v = int(numbers[part]) if numbers[part].is_integer() else numbers[part]
+            out[input_id] = node_to_engine(node["name"], v, data)[1]
+    if not ended and report:
+        report.warn("%s: end it with %s\\t2\\n: it says that all settings are here, so TextizoFX adds none from the look chosen in its "
+                    "Look menu" % (STORE, STORE_END))
+    return out
+
+
+def store_text(values, data):
+    """TextizoStore's text for engine values {input id: value}."""
+    lines, colours = [], set()
+    for input_id, spec in data["inputs"].items():
+        node = spec.get("node")
+        if not node or not node.get("store") or spec.get("role") != "public":
+            continue
+        if node["kind"] in ("rgba", "rgb"):
+            if node["param"] in colours:
+                continue
+            colours.add(node["param"])
+            parts = sorted(data["by_store"][node["param"]], key=lambda i: data["inputs"][i]["node"]["comp"])
+            defaults = [data["inputs"][i].get("default") or 0 for i in parts]
+            numbers = [values.get(i, d) for i, d in zip(parts, defaults)]
+            if all(same_value(v, d) for v, d in zip(numbers, defaults)):
+                continue
+            lines.append("%s\t%s" % (node["param"], ",".join(encode(i, v, data) for i, v in zip(parts, numbers))))
+            continue
+        if input_id not in values or same_value(values[input_id], plain_default(spec.get("default"))):
+            continue
+        text = encode(input_id, values[input_id], data)
+        if node["kind"] in ("string", "gradient"):
+            text = tokenize(text)[0][1]  # (what the quotes hold)
+            text = "=" + text.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
+        lines.append("%s\t%s" % (node["name"], text.strip("{ }").replace(", ", ",") if node["kind"] == "double2d" else text))
+    return "\n".join(lines + [STORE_END + "\t2"]) + "\n"
+
+
 def engine_tool(tool, data, report=None):
     """A TextizoFX node (or a Textizo preset) as a tool whose Inputs are the engine's."""
     inputs = tool.get("Inputs")
@@ -437,6 +551,7 @@ def engine_tool(tool, data, report=None):
         return out
     t.duplicates = list(inputs.duplicates)
     preset = tool.kind == "Fuse.Textizo"
+    kept, lost, differ = None, [], []
     for name, entry in inputs.fields.items():
         if not isinstance(entry, Table) or entry.kind != "Input":
             if report:
@@ -449,15 +564,39 @@ def engine_tool(tool, data, report=None):
                 if report and name not in ("Width", "Height", "UseFrameFormatSettings", "GlobalIn", "GlobalOut"):
                     report.note("%s is a Textizo input TextizoFX doesn't have; it is left out" % name)
                 continue
+        elif name == STORE:
+            kept = read_store(value, data, report)
+            continue
+        elif name == "Source":  # (the picture under the text, another node's: check_wires)
+            if report and not isinstance(value, Ref):
+                report.error('Source takes another node\'s picture: Source = Input { SourceOp = "Screen1", Source = "Output", },')
+            continue
         else:
             input_id, value = node_to_engine(name, value, data)
             if input_id is None:
                 if report:
                     report.error(value)
                 continue
+            if data["inputs"][input_id]["node"].get("store"):
+                lost.append(input_id)
         e = Table("Input")
         e.fields["Value"] = value
         t.fields[input_id] = e
+    for input_id, value in (kept or {}).items():  # (TextizoStore first, as TextizoFX reads them)
+        if input_id in t.fields and not same_value(input_value(t.fields[input_id]), value):
+            differ.append(input_id)
+        t.fields[input_id] = e = Table("Input")
+        e.fields["Value"] = value
+    if report and tool.kind == NODE_KIND:
+        names = [data["inputs"][i]["node"]["name"] for i in lost if kept is None or i not in kept]
+        if names:
+            report.warn("%d settings (%s%s) are written as inputs of the node: Load Look... reads them, but pasted or dropped on the "
+                        "Fusion page they are lost and the text comes in letter by letter. They belong in %s (guide section 2); "
+                        "`python tools/textizofx_look.py fix <file>` puts them there" % (
+                            len(names), ", ".join(names[:3]), ", ..." if len(names) > 3 else "", STORE))
+        if differ:
+            names = [data["inputs"][i]["node"]["name"] for i in differ]
+            report.warn("%s: %s says otherwise, and TextizoFX goes by that one. Change it there (guide section 2)" % (", ".join(names[:4]), STORE))
     return out
 
 
@@ -522,12 +661,13 @@ def encode(input_id, value, data):
 
 
 def write_node(values, data, compact=False, keep=()):
-    """A TextizoFX node from engine values {input id: value} (complete: every look control written out, the rest at
-    their defaults; compact: only what differs from TextizoFX's defaults, and the inputs named in `keep`)."""
-    lines = []
+    """A TextizoFX node from engine values {input id: value} (complete: every input of the node written out, the rest at
+    their defaults; compact: only what differs from TextizoFX's defaults, and the inputs named in `keep`). What TextizoFX
+    keeps itself is in TextizoStore, those away from their defaults, in both."""
+    lines, splines = [], []
     for input_id, spec in data["inputs"].items():
         node = spec.get("node")
-        if not node or spec.get("role") != "public":
+        if not node or spec.get("role") != "public" or node.get("store"):
             continue
         if input_id in values:
             value = values[input_id]
@@ -541,9 +681,15 @@ def write_node(values, data, compact=False, keep=()):
                 value = make_fuid(value)
         if compact and input_id not in keep and same_value(value, plain_default(spec.get("default"))):
             continue
+        if isinstance(value, Keys):
+            lines.append('\t\t\t\t%s = Input { SourceOp = "%s", Source = "Value", },' % (node["name"], WORDS_SPLINE))
+            splines += ["\t\t%s = BezierSpline {" % WORDS_SPLINE, "\t\t\tKeyFrames = {"] + [
+                "\t\t\t\t[%d] = { %s, Flags = { Linear = true, }, }," % (frame, fmt_num(v)) for frame, v in value.keys] + ["\t\t\t},", "\t\t},"]
+            continue
         lines.append("\t\t\t\t%s = Input { Value = %s, }," % (node["name"], encode(input_id, value, data)))
+    lines.append("\t\t\t\t%s = Input { Value = %s, }," % (STORE, lua_string(store_text(values, data))))
     return "\n".join(["{", "\tTools = ordered() {", "\t\tTextizoFX1 = %s {" % NODE_KIND, "\t\t\tInputs = {"] + lines +
-                     ["\t\t\t},", "\t\t\tViewInfo = OperatorInfo { Pos = { 0, 0 } },", "\t\t},", "\t},",
+                     ["\t\t\t},", "\t\t\tViewInfo = OperatorInfo { Pos = { 0, 0 } },", "\t\t},"] + splines + ["\t},",
                      '\tActiveTool = "TextizoFX1"', "}", ""])
 
 
@@ -599,6 +745,14 @@ def count_groups(text, by):
         if has_glyph:
             lines += 1
     return max(1, {"letters": letters, "words": words, "lines": lines}.get(by, letters))
+
+
+def row_groups(text, by, synced=False):
+    """How many letters, words or lines a row's timing is spread over. With Sync to Speech (`synced`, the In page) each word
+    plays the row by itself, from the frame it is said on: over its own letters (the longest word's here), or as one piece."""
+    if not synced:
+        return count_groups(text, by)
+    return max([count_groups(word, "letters") for word in (text or "").split()] or [1]) if by == "letters" else 1
 
 
 def round_int(x):
@@ -701,7 +855,7 @@ def check_layout(values, spec_inputs, report, aspect):
     font, style = get("Font") or "Arial", get("Style") or "Regular"
     size = float(get("Size") or 1.0)
     tracking = float(get("Tracking") or 0.0)
-    line_spacing = float(get("LineSpacing") or 1.0)
+    line_spacing = max(0.1, float(get("LineSpacing") or 1.0))
     align = int(get("Alignment") if is_number(get("Alignment")) else 1)
     anchor = int(get("VerticalAnchor") if is_number(get("VerticalAnchor")) else 1)
     fit = is_number(get("FitToFrame")) and get("FitToFrame") >= 0.5
@@ -711,35 +865,52 @@ def check_layout(values, spec_inputs, report, aspect):
     lines = text.split("\n")
     widths = [em_widths(line, font, style) * em_w + tracking * max(0, len(line) - 1) for line in lines]
     widest = max(widths)
-    if widest > 0.95:
+    # Fit to Frame shrinks the text where its box, turned by Rotation, takes more of the frame than this. The box counts each
+    # line's whole height, with the room over and under the letters.
+    tall = ((len(lines) - 1) * line_spacing + 1.0) * em_h
+    turn = math.radians(get("Rotation")) if is_number(get("Rotation")) else 0.0
+    cos, sin = math.cos(turn), math.sin(turn)
+    wide, high = (abs(cos) * widest + abs(sin) * tall / aspect, abs(sin) * widest * aspect + abs(cos) * tall)
+    fitted = min(1.0, FIT_WIDTH / wide, FIT_HEIGHT / high) if fit else 1.0
+    if fitted < min(1.0, FIT_WIDTH / wide):
+        report.note("the text is %.2f frame heights tall: Fit to Frame shrinks it to Size %s (it counts each line's whole height, "
+                    "with the room over and under the letters; Fit to Frame off keeps the Size)" % (high, fmt_num(round(size * fitted, 2))))
+        wide *= fitted
+    if wide > 0.95:
         if fit:
             report.note("the longest line is about %.2f frame widths wide: Fit to Frame shrinks the text to keep a margin "
-                        "(Size about %s fits without it)" % (widest, fmt_num(round(size * 0.85 / widest, 2))))
+                        "(Size about %s fits without it)" % (wide, fmt_num(round(size * 0.85 / wide, 2))))
         else:
             report.warn("the longest line is about %.2f frame widths wide, wider than the frame: use Size about %s, "
-                        "split the text into more lines, or turn Fit to Frame on" % (widest, fmt_num(round(size * 0.85 / widest, 2))))
-    elif widest > 0.86:
-        report.note("the longest line is about %.2f frame widths wide, close to the frame edges" % widest)
-    if widest <= 0.95:
-        left = center[0] - {0: 0.0, 1: widest / 2.0, 2: widest}.get(align, widest / 2.0)
-        right = left + widest
-        block = CAP_HEIGHT_EM * em_h + (len(lines) - 1) * LINE_HEIGHT_EM * em_h * line_spacing + DESCENT_EM * em_h
-        if anchor == 2:  # Baseline: the first line's baseline sits on Center
-            top = center[1] + CAP_HEIGHT_EM * em_h
-        elif anchor == 0:
-            top = center[1]
-        elif anchor == 3:
-            top = center[1] + block
-        else:
-            top = center[1] + block / 2.0
-        bottom = top - block
+                        "split the text into more lines, or turn Fit to Frame on" % (wide, fmt_num(round(size * 0.85 / wide, 2))))
+    elif wide > 0.86:
+        report.note("the longest line is about %.2f frame widths wide, close to the frame edges" % wide)
+    box = None
+    if fit or wide <= 0.95:
+        em_h, widest = em_h * fitted, widest * fitted
+        heights = FONT_HEIGHTS.get(font) or next((h for f, h in FONT_HEIGHTS.items() if font.startswith(f + " ")), TYPICAL_HEIGHTS)
+        tops, smalls, depth, middle = heights
+        if font == "Georgia":  # (its digits are small letters: these three like x, the others like p)
+            lines = [line.translate(str.maketrans("01234579", "xxxppppp")) for line in lines]
+        step = line_spacing * em_h
+        steps = (len(lines) - 1) * step
+        # From Center: the first line's baseline (2, Baseline, puts it on Center; 3, Bottom, the last line's), then the edges.
+        first = {0: -2.0 * middle * em_h, 1: steps / 2.0 - middle * em_h, 2: 0.0, 3: steps}.get(anchor, 0.0)
+        rows = [(first - n * step, line) for n, line in enumerate(lines) if line.strip()]
+        top = max(y + (smalls if set(line) <= SMALL_LETTERS else tops) * em_h for y, line in rows)
+        bottom = min(y - (depth if set(line) & DEEP_LETTERS or max(line) > "\u024f" else 0.0) * em_h for y, line in rows)
+        left = -{0: 0.0, 2: widest}.get(align, widest / 2.0)
+        corners = [(x, y / aspect) for x in (left, left + widest) for y in (bottom, top)]  # (Rotation turns them round Center)
+        xs = [center[0] + x * cos - y * sin for x, y in corners]
+        ys = [center[1] + (x * sin + y * cos) * aspect for x, y in corners]
+        box = left, bottom, right, top = min(xs), min(ys), max(xs), max(ys)
         outside = [name for name, bad in (("left", left < 0.02), ("right", right > 0.98),
                                           ("top", top > 0.98), ("bottom", bottom < 0.02)) if bad]
         if outside:
             report.warn("at rest the text reaches past the %s edge of the frame (text spans x %.2f to %.2f, y %.2f to %.2f "
                         "in a %s frame); move Center or lower Size" % (
                             " and ".join(outside), left, right, bottom, top, "16:9" if abs(aspect - 16 / 9.0) < 0.01 else "%.2f:1" % aspect))
-    return {"em_w": em_w, "font": font, "style": style}
+    return {"em_w": em_w, "font": font, "style": style, "box": box}
 
 
 def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.0):
@@ -790,6 +961,14 @@ def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.
         text = ""
     elif text.strip() and not (has("TextEdited") and num("TextEdited") >= 0.5):
         report.note("add TextEdited = Input { Value = 1, }, next to StyledText (marks the text as the user's)")
+    if num("InSyncEnable") >= 0.5:
+        if isinstance(values.get("InSyncWords"), Ref):
+            report.note("the words are timed by keys, in a node beside this one: a look for the Fusion page. On the Edit page Load Look... "
+                        "takes no keys, so every word stays hidden until Words Shown is keyed there by hand")
+        elif num("InSyncWords") < 1:
+            report.warn("Sync to Speech is on and Words Shown is 0 without keys: no word shows until Words Shown is keyed (guide section 5)")
+        if num("MotionBlurEnable") >= 0.5:
+            report.warn("Motion Blur makes every timed word half transparent on its own frame: turn it off (MotionBlurEnable 0)")
     font = values.get("Font")
     carried = set(data.get("fonts") or [])
     if isinstance(font, str) and font not in SAFE_FONTS and font not in carried:
@@ -826,7 +1005,8 @@ def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.
             start = num(prefix + "AnimationStart")
             end = num(prefix + "AnimationEnd")
             stagger = num(prefix + "Stagger")
-            groups = count_groups(text, by)
+            synced = page == "In" and num("InSyncEnable") >= 0.5
+            groups = row_groups(text, by, synced)
             if round_int(end) <= round_int(start):
                 report.warn("%s: End Frame (%s) must be after Start Frame (%s)" % (prefix, fmt_num(end), fmt_num(start)))
             span, delay = row_window(start, end, stagger, groups)
@@ -885,6 +1065,9 @@ def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.
             followers_used[page].add(by)
             if row == "opacity":
                 followers_with_opacity[page].add(by)
+                if synced and is_number(sv) and sv <= 0:
+                    report.note("InopacityEnable: the row starts from 0, so a word is still invisible on its own frame: turn the row off "
+                                "for words that must hit a beat")
             if row == "center":
                 if ease == "linear":
                     report.note("%s: a linear ease on a position move looks mechanical; use an out_ ease (In) or in_ ease (Out)" % prefix)
@@ -1072,11 +1255,43 @@ def print_report(path, report, tool_name=None, count=None, others=None):
     return ok
 
 
+def check_wires(root, report):
+    """How a file's texts are connected (guide section 16): in a chain, each one's picture in the next one's Source."""
+    tools = {name: tool for name, tool in root.get("Tools").fields.items() if isinstance(tool, Table)}
+    wires = {}
+    for name, tool in tools.items():
+        inputs = tool.get("Inputs")
+        wires[name] = {key: str(entry.fields["SourceOp"]) for key, entry in inputs.fields.items()
+                       if isinstance(entry, Table) and "SourceOp" in entry.fields} if isinstance(inputs, Table) else {}
+
+    def texts(name, seen):
+        """The TextizoFX nodes in the picture `name` gives."""
+        if name in seen or name not in tools:
+            return set()
+        seen.add(name)
+        own = {name} if tools[name].kind == NODE_KIND else set()
+        return own.union(*[texts(source, seen) for source in wires[name].values()])
+
+    for name in wires:
+        if tools[name].kind == "Merge":
+            under, over = (texts(wires[name].get(side), set()) for side in ("Background", "Foreground"))
+            pair = next(((a, b) for a in sorted(under) for b in sorted(over) if a != b), None)
+            if pair:
+                report.warn("%s joins two TextizoFX nodes (%s and %s): up to TextizoFX 1.5.7 that stops the render on Windows. Connect "
+                            "one to the other's Source instead (guide section 16)" % ((name,) + pair))
+    used = {source for sources in wires.values() for source in sources.values()}
+    ends = [name for name in tools if tools[name].kind in (NODE_KIND, "Merge") and name not in used]
+    if len(ends) > 1 and any(tools[name].kind == NODE_KIND for name in ends):
+        report.warn("%s: nothing connects them, and only one node goes to MediaOut1. Connect each text to the next one's Source "
+                    "(guide section 16)" % " and ".join(ends[:4]))
+
+
 def check_file(path, data, frames=None, aspect=16.0 / 9.0, quiet=False):
     report = Report()
     try:
         root = read_setting(path)
         tools, others = find_tools(root, data, report)
+        check_wires(root, report)
     except (OSError, ValueError) as exc:
         if not quiet:
             print("TextizoFX look check: %s\nERRORS (1):\n  - %s\nResult: FAILED" % (os.path.basename(path), exc))
@@ -1087,7 +1302,9 @@ def check_file(path, data, frames=None, aspect=16.0 / 9.0, quiet=False):
             print_report(path, report, None, 0, others)
         return False, report
     ok = True
+    whole = report
     for name, tool, kind in tools:
+        report = whole if name == tools[0][0] else Report()  # (each node's own; the first one's with what the file has)
         if kind == "Fuse.Textizo":
             report.note("this is a Textizo preset (the Fuse's): TextizoFX's Load Look... takes it, but pasted into Fusion "
                         "it makes a Textizo node. `to-spec` and `build` turn it into a TextizoFX node")
@@ -1098,7 +1315,10 @@ def check_file(path, data, frames=None, aspect=16.0 / 9.0, quiet=False):
             ok = print_report(path, report, name, len(tool.get("Inputs").fields), others) and ok
         else:
             ok = ok and not report.errors
-    return ok, report
+        if report is not whole:
+            for mine, all_of_them in ((report.errors, whole.errors), (report.warnings, whole.warnings), (report.notes, whole.notes)):
+                all_of_them.extend("%s: %s" % (name, item) for item in mine)
+    return ok, whole
 
 
 def cmd_check(args):
@@ -1145,6 +1365,13 @@ def lua_string(text):
             out.append(ch)
     out.append('"')
     return "".join(out)
+
+
+class Keys:
+    """An input's keys: [(frame, value), ...]. Fusion holds them in a node of their own, a BezierSpline."""
+
+    def __init__(self, keys):
+        self.keys = keys
 
 
 class Gradient:
@@ -1207,7 +1434,7 @@ ELEMENT_KEYS = {"enabled", "appearance", "color", "opacity", "thickness", "offse
                 "border_level", "extend", "round", "gradient"}
 SPEC_KEYS = {"name", "look", "text", "font", "style", "size", "center", "align", "vertical_anchor", "tracking", "line_spacing",
              "rotation", "rotation_x", "rotation_y", "fit", "alpha", "color", "motion_blur", "in", "out", "in_direction",
-             "out_direction", "in_stop", "out_stop", "in_start_at", "out_from_end", "elements", "inputs", "aspect", "frames", "notes"}
+             "out_direction", "in_stop", "out_stop", "in_start_at", "out_from_end", "words_at", "elements", "inputs", "aspect", "frames", "notes"}
 DIRECTIONS = ("reading", "ltr", "rtl")
 BY_ALIASES = {"letter": "letters", "word": "words", "line": "lines"}
 
@@ -1408,7 +1635,7 @@ def build_values(spec, data):
             by = BY_ALIASES.get(row.get("by", "letters"), row.get("by", "letters"))
             if by not in FOLLOWERS:
                 raise ValueError("%s: by must be letters, words or lines" % where)
-            groups = count_groups(text, by)
+            groups = row_groups(text, by, page == "In" and ("words_at" in spec or bool((spec.get("inputs") or {}).get("InSyncEnable"))))
             start = row.get("start", 0 if page == "In" else 100)
             if "span" in row or "delay" in row:
                 if "end" in row or "stagger" in row:
@@ -1583,6 +1810,15 @@ def build_values(spec, data):
             raise ValueError("inputs: %s is not a look control (role %s in reference/inputs.json)" % (
                 name, spec_inputs[input_id].get("role")))
         put(input_id, raw_value(input_id, value, data))
+    if "words_at" in spec:
+        at, words = spec["words_at"], count_groups(current("StyledText") or "", "words")
+        if not isinstance(at, list) or not at or not all(is_number(f) and float(f).is_integer() and f >= 0 for f in at) or any(
+                b <= a for a, b in zip(at, at[1:])):
+            raise ValueError("words_at: the frame each word is said on, whole frames from the clip's start, each later than the one before")
+        if len(at) != words:
+            raise ValueError("words_at has %d frames, the text has %d words" % (len(at), words))
+        put("InSyncEnable", 1)
+        put("InSyncWords", Keys(([(0, 0)] if at[0] > 0 else []) + [(int(f), i) for i, f in enumerate(at, 1)]))
     return vals
 
 
@@ -1689,6 +1925,12 @@ def look_to_spec(path, data):
             return float(fmt_num(v)) if not float(v).is_integer() else int(v)
         return v
 
+    words = []
+    spline = read_setting(path).get("Tools").fields.get(WORDS_SPLINE)
+    if isinstance(spline, Table) and isinstance(spline.get("KeyFrames"), Table) and isinstance(values.get("InSyncWords"), Ref):
+        for frame, key in sorted(spline.get("KeyFrames").fields.items()):
+            if isinstance(key, Table) and key.items and is_number(key.items[0]) and key.items[0] == len(words) + 1:
+                words.append(int(frame))
     align_names = {0: "left", 1: "center", 2: "right"}
     anchor_names = {0: "top", 1: "center", 2: "baseline", 3: "bottom"}
     spec = {"name": os.path.splitext(os.path.basename(path))[0], "text": get("StyledText") or "",
@@ -1698,6 +1940,9 @@ def look_to_spec(path, data):
             "tracking": plain(get("Tracking")), "line_spacing": plain(get("LineSpacing")),
             "rotation": plain(get("Rotation")), "rotation_x": plain(get("RotationX")), "rotation_y": plain(get("RotationY")),
             "fit": bool(is_number(get("FitToFrame")) and get("FitToFrame") >= 0.5), "alpha": plain(get("Alpha"))}
+    if words and len(words) == count_groups(spec["text"], "words"):
+        spec["words_at"] = words
+        get("InSyncEnable"), get("InSyncWords")
     for c in ("StateVersion", "TextEdited", "InEnable", "Red", "Green", "Blue"):
         get(c)
     for page, key in (("In", "in"), ("Out", "out")):
@@ -1806,6 +2051,30 @@ def look_to_spec(path, data):
     return spec
 
 
+def cmd_fix(args):
+    data = load_inputs()
+    out_path = args.out or args.file
+    inside_work = os.path.normcase(os.path.abspath(out_path)).startswith(os.path.normcase(MY_LOOKS) + os.sep)
+    if os.path.exists(out_path) and not (args.overwrite or inside_work):
+        print("%s would be replaced; pass --overwrite, or name another file to write" % out_path)
+        return 1
+    try:
+        tools, others = find_tools(read_setting(args.file), data)
+        if len(tools) != 1 or tools[0][2] != NODE_KIND or others:
+            print("%s isn't a look with one TextizoFX node alone (a Textizo preset: to-spec, then build)" % args.file)
+            return 1
+        values = engine_values(args.file, data)
+        text = write_node(values, data, compact=True, keep=tuple(values))
+    except (OSError, ValueError) as exc:
+        print(exc)
+        return 1
+    with open(out_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    print("wrote %s" % out_path)
+    ok, _ = check_file(out_path, data)
+    return 0 if ok else 1
+
+
 def cmd_to_spec(args):
     try:
         spec = look_to_spec(args.file, load_inputs())
@@ -1854,7 +2123,7 @@ def cmd_controls(args):
         elif s.get("min") is not None or s.get("max") is not None:
             extra = "  %s..%s" % (fmt_num(s["min"]) if s.get("min") is not None else "", fmt_num(s["max"]) if s.get("max") is not None else "")
         print("%-32s %-10s %-28s default %s%s%s" % (node.get("name", input_id), s.get("page", ""), (s.get("label") or "")[:28],
-                                                  json.dumps(s.get("default")), extra, "  (hidden)" if s.get("hidden") else ""))
+                                                  json.dumps(s.get("default")), extra, "  (in TextizoStore)" if node.get("store") else ""))
     return 0
 
 
@@ -1950,7 +2219,7 @@ def cmd_install(args):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="TextizoFX look helper: build, check, to-spec, looks, controls, timing, where, install.")
+    parser = argparse.ArgumentParser(description="TextizoFX look helper: build, check, to-spec, fix, looks, controls, timing, where, install.")
     sub = parser.add_subparsers(dest="command")
     p = sub.add_parser("build", help="write a TextizoFX node from a JSON spec")
     p.add_argument("spec")
@@ -1968,6 +2237,11 @@ def main(argv=None):
     p.add_argument("file")
     p.add_argument("out", nargs="?")
     p.set_defaults(func=cmd_to_spec)
+    p = sub.add_parser("fix", help="write a look from an older kit so that it also works pasted or dropped on the Fusion page")
+    p.add_argument("file")
+    p.add_argument("out", nargs="?", help="default: the same file (outside my-looks/ only with --overwrite)")
+    p.add_argument("--overwrite", action="store_true")
+    p.set_defaults(func=cmd_fix)
     p = sub.add_parser("looks", help="the ready looks in presets/")
     p.set_defaults(func=cmd_looks)
     p = sub.add_parser("controls", help="TextizoFX's controls")

@@ -2,6 +2,10 @@
 
 For **TextizoFX** (Clipizo), the animated text plugin for DaVinci Resolve's Edit and Fusion pages. Give this file to any AI chat, such as ChatGPT, Claude, Gemini or Copilot, and it can write ready-to-use TextizoFX looks for you. TextizoFX is made by Clipizo (clipizo.com).
 
+<!-- version -->
+This guide is for TextizoFX 1.5.6, and newer versions keep its controls. If a control in it is missing in the user's TextizoFX, their version is older: ask them to update it.
+<!-- /version -->
+
 ---
 
 ## Quick start (for you)
@@ -10,7 +14,7 @@ For **TextizoFX** (Clipizo), the animated text plugin for DaVinci Resolve's Edit
 2. **Copy the code.** The AI answers with one block of code. Copy all of it; most chats have a Copy button on the block.
 3. **Use it in Resolve**, one of two ways:
    - **Edit page (most people):** paste the code into a plain text file and save it with the short name the AI gave, for example `TextizoFX-01A.setting`, in `Documents/Clipizo/TextizoFX/Looks`. Select your TextizoFX clip and click **Load Look...** in the Inspector (right under the Look menu), then pick the file. Your own text stays; everything else takes the look.
-   - **Fusion page:** click an empty spot in the **Nodes** area and press **Ctrl+V** (Mac: **Cmd+V**). A new TextizoFX node appears with the look. Connect it to **MediaOut1**, or put it over a clip with a **Merge** node (MediaIn1 into the yellow background input, TextizoFX into the green foreground input, the Merge into MediaOut1).
+   - **Fusion page:** click an empty spot in the **Nodes** area and press **Ctrl+V** (Mac: **Cmd+V**). A new TextizoFX node appears with the look. Connect it to **MediaOut1**, or put it over a clip with a **Merge** node (MediaIn1 into the yellow background input, TextizoFX into the green foreground input, the Merge into MediaOut1). A second text gets no Merge of its own: connect the first text to the second one's Source input, and the second one to the Merge (section 16).
 
 You can type your own text in the Inspector at any time.
 
@@ -20,7 +24,7 @@ You can type your own text in the Inspector at any time.
 
 ## Instructions for the AI
 
-You are making a **look for the TextizoFX node**: plain text in Fusion's settings format holding one TextizoFX node, which the user loads with TextizoFX's **Load Look...** or pastes into Resolve's Fusion page. Everything you need is in this guide. **Only use input names that appear in this guide (section 13 lists every one), and do not guess others.** A misspelled name, or a name in the wrong capitals, is silently ignored.
+You are making a **look for the TextizoFX node**: plain text in Fusion's settings format holding one TextizoFX node, which the user loads with TextizoFX's **Load Look...** or pastes into Resolve's Fusion page. Everything you need is in this guide. **Only use input names that this guide gives (section 13 lists every one), and do not guess others.** A misspelled name, or a name in the wrong capitals, is silently ignored.
 
 **How to answer:**
 
@@ -31,7 +35,7 @@ You are making a **look for the TextizoFX node**: plain text in Fusion's setting
    - how long the clip is and its frame rate.
 
    If the user says "just do it", use these defaults: 5 seconds at 24 fps, white Montserrat Bold, and a clean blur-in reveal.
-2. **Start from the closest example and change it.** Example 1 (section 11) is clean, example 2 is fun, and example 3 shows an effect (Glow). Follow every rule in the checklist below.
+2. **Start from the closest example and change it.** Example 1 (section 11) is clean, example 2 is fun, example 3 shows an effect (Glow), and example 4 times its words to speech. Lyrics, subtitles or a longer speech take several nodes: section 16. Follow every rule in the checklist below.
 3. **Reply in three parts:**
    - one or two sentences describing the animation;
    - the whole look in **one** code block marked `lua`, with nothing else in it;
@@ -47,12 +51,13 @@ You are making a **look for the TextizoFX node**: plain text in Fusion's setting
 
 **Checklist (check every item before you answer):**
 
-- [ ] **One node, written exactly like the examples.** The file contains exactly one node, `TextizoFX1 = ofx.com.clipizo.textizofx { Inputs = { ... } }`, inside `{ Tools = ordered() { ... } }`, with the same structure as the examples. No comments, no other nodes.
+- [ ] **One node, written exactly like the examples.** The file contains exactly one node, `TextizoFX1 = ofx.com.clipizo.textizofx { Inputs = { ... } }`, inside `{ Tools = ordered() { ... } }`, with the same structure as the examples. No comments, no other nodes. Only words timed to speech need more: a second node with their keys (section 5), or several screens in one file (section 16).
+- [ ] **Every value in its place (section 2).** The switches (`...Enable`, `Ov<n>On`, `Fx<Effect>On`), the text, font, size and `ShadingProxy...` are inputs of the node. All other settings of the rows, the Overlap rows and the effects, and everything named `ShadingElement<N>...`, are lines in `TextizoStore`, which ends with `RowExtrasKept\t2\n`. A setting in the wrong place is lost.
 - [ ] **Menus are numbers.** Every menu (Animate by, Ease, Direction, Appearance, Alignment, the Overlap rows' Property ...) is written as its number from 0, from the tables in this guide. Never `FuID { "..." }`: TextizoFX ignores it.
 - [ ] **Required inputs:** `StateVersion` is 12; `StyledText` holds the text, with `TextEdited` set to 1; `Font` and `Style` are set.
-- [ ] **Every animation row that is on:** `...Enable` 1, and each of these that differs from its default (section 4): `...Follower`, `...AnimationStart`, `...AnimationEnd`, `...Stagger`, `...StartValue` (In rows only), `...EndValue`, `...CurvePreset` (the ease's number). Rows you don't use need nothing (they are off by default).
+- [ ] **Every animation row that is on:** `...Enable` 1 in the node, and in `TextizoStore` each of these that differs from its default (section 4): `...Follower`, `...AnimationStart`, `...AnimationEnd`, `...Stagger`, `...StartValue` (In rows only), `...EndValue`, `...CurvePreset` (the ease's number). Rows you don't use need nothing (they are off by default).
 - [ ] **Timing:** computed with the formula in section 5; the entrance finishes before the exit starts; the exit ends before the clip's last frame.
-- [ ] **Shading:** element 1 is the one the Shading page shows. If you change element 1, write each changed field **twice**, as `ShadingProxy...` and as `ShadingElement1...`, with **identical** values (section 7). Elements 2 to 8 are written once, as `ShadingElement<N>...`.
+- [ ] **Shading:** element 1 is the one the Shading page shows. If you change element 1, write each changed field **twice**, as `ShadingProxy...` in the node and as `ShadingElement1...` in `TextizoStore`, with **identical** values (section 7). Elements 2 to 8 are written once, as `ShadingElement<N>...` in `TextizoStore`.
 - [ ] **Explosion:** in every Explosion row that is on, write Spin X/Y/Z (`...RotationX`, `...RotationY`, `...Rotation`) as 0: they default to 180, 180 and 240. Make letters turn with the Rotation row instead.
 - [ ] **Effects:** an effect's Letters menu (`Fx<Effect>Letters`) stays 0 (All Letters).
 - [ ] **Fonts:** use one TextizoFX carries or a safe one (section 3), unless the user named another font.
@@ -83,7 +88,7 @@ A look is everything but the text: Load Look... (and the Look menu) keep the use
 
 ## 2. The node file
 
-A look is Fusion settings text. Every input is written like this:
+A look is Fusion settings text. An input of the node is written like this:
 
 ```
 				<Name> = Input { Value = <value>, },
@@ -95,7 +100,7 @@ Value formats:
 |---|---|---|
 | number | plain decimal number (use a dot, not a comma) | `2.4`, `-0.06`, `0` |
 | checkbox | `1` on, `0` off | `1` |
-| menu | its **number**, counting from 0, from this guide's tables | `InopacityFollower = Input { Value = 1, },` (words) |
+| menu | its **number**, counting from 0, from this guide's tables | `Alignment = Input { Value = 0, },` (left) |
 | text | in double quotes. Write a new line as `\n`, a quote as `\"`, and a backslash as `\\` | `"Hello\nWorld"` |
 | point | `{ x, y }` | `{ 0.5, 0.5 }` |
 | colour | one input per channel: the colour's name + `Red`, `Green`, `Blue` (and `Alpha`), each 0 to 1 | `RedRed`, `RedGreen`, `RedBlue`, `RedAlpha` (the text's Color) |
@@ -103,7 +108,23 @@ Value formats:
 
 The order of the inputs does not matter. Do not write the same input twice.
 
-**Write only what differs from TextizoFX's defaults** (plus `StateVersion`, `StyledText`, `TextEdited`, `Font` and `Style`), as the examples do. Load Look... sets everything a look doesn't name to its default, and a node pasted on the Fusion page starts from the defaults, so a short look gives exactly the same result as a complete one. (Only Fusion's own Settings > Load… onto an *existing* node keeps that node's values for what a look leaves out; use Load Look... or paste a new node.)
+**Where each value goes.** A TextizoFX node keeps its values in two places. The table in section 13 says for every name which one it is:
+
+- **`node`:** an input of its own, written as above. These are the text, the font, Size, Center, Color, the `ShadingProxy...` controls, Motion Blur, and every switch (`InopacityEnable`, `Ov1On`, `FxGlowOn`).
+- **`store`:** a line in one text input, `TextizoStore`. These are all other settings of the animation rows, the Overlap rows and the effects, and everything named `ShadingElement<N>...`. Fusion doesn't know them as inputs. Written as inputs of their own they are lost when the look is pasted on the Fusion page, and the text comes in letter by letter instead.
+
+`TextizoStore` is one line of the file:
+
+```
+				TextizoStore = Input { Value = "InopacityAnimationEnd\t22\nInopacityStagger\t20\nIncenterStartValue\t0,-0.06\nRowExtrasKept\t2\n", },
+```
+
+- Each value is its name, `\t`, the value, `\n`. Write `\t` and `\n` as these two characters each (a backslash and a letter), never as a real tab or line break.
+- Numbers, checkboxes and menus are plain numbers. A point is `x,y`. A colour is one line for all its channels, red, green, blue: `FxGlowColor\t1,0.53,0`. A text or a gradient starts with `=`: `InopacityCurvePresetID\t=out_cubic`.
+- The last line is always `RowExtrasKept\t2\n`: it says that all settings are here, so TextizoFX adds none from the look chosen in its Look menu.
+- Write only values that differ from their defaults, each name once. Every look has exactly one `TextizoStore`.
+
+**Write only what differs from TextizoFX's defaults** (plus `StateVersion`, `StyledText`, `TextEdited`, `Font` and `Style`), as the examples do. Load Look... sets everything a look doesn't name to its default, and a node pasted on the Fusion page starts from the defaults, so a short look gives exactly the same result as a complete one. Fusion's own Settings > Load... onto a node that is already there can lose the look's animation and colours in TextizoFX 1.5.7 and earlier: use Load Look... or paste a new node.
 
 ## 3. Text controls
 
@@ -126,7 +147,7 @@ The order of the inputs does not matter. Do not write the same input twice.
 | `RedRed`, `RedGreen`, `RedBlue` | the text's Color: tints Shading element 1. **Keep them at 1** and set colours on the Shading elements | `1` |
 | `RedAlpha` | opacity of the whole text, all layers | `1` |
 
-**Size and width.** Capital letters are about 0.07 x Size of the frame height (in 16:9): Size 1 gives capitals 70 to 80 px tall at 1080p, depending on the font (Arial 80, Montserrat 71). To estimate a line's width as a fraction of the frame width:
+**Size and width.** Capital letters are about 0.07 x Size of the frame height (in 16:9): Size 1 gives capitals 53 to 88 px tall at 1080p, depending on the font (Arial 79, Anton and Montserrat 70, Poppins 61, Kanit 53). To estimate a line's width as a fraction of the frame width:
 
 1. Add up its characters in ems (spaces count): narrow (i, j, l, t, f, r, I, space, and . , ! ' : ;) 0.28; most lower-case 0.55; most capitals and digits 0.67; wide (m, w, M, W, @) 0.9.
 2. Multiply by the font factor (measured in TextizoFX, which scales every font by its own height, so heavy fonts are less wide than their names suggest):
@@ -136,6 +157,8 @@ The order of the inputs does not matter. Do not write the same input twice.
 3. Multiply by 0.064 x Size.
 
 Keep every line under about 0.85 of the frame width. For example, "PARTY TIME!" in Archivo Black is about 6.4 ems x 1.13 x 0.064 x 1.8 = 0.84, so Size 1.8 fits. Fit to Frame (on by default) shrinks a line that would still run out of the frame, but a look that fits by itself keeps its intended size. For long sentences, use Size 0.8 or less, or split the text into lines with `\n`.
+
+**Height.** Lines step down by 0.114 x Size x `LineSpacing` of the frame height in 16:9 (0.064 in 1:1, 0.036 in 9:16), in every font. Fit to Frame counts that much for each line, with the room above and below the letters, and shrinks a text that takes more than 0.84 of the frame height: in 16:9, one line above Size 7.4, two lines above 3.7, three above 2.5.
 
 **Fonts TextizoFX carries** (they work on every computer that has TextizoFX, Windows and Mac): <!-- fonts -->
 Anton, Archivo Black, Bangers, Barlow, Bebas Neue, Fredoka, Inter, Kanit, Luckiest Guy, Montserrat, Nunito, Open Sans, Oswald, Permanent Marker, Poppins, Roboto, Rubik, Vazirmatn
@@ -154,12 +177,13 @@ Each row's name is the page, then the row, then the field. For example, `In` + `
 
 - Pages: `In` and `Out`.
 - Rows, as written in names: `opacity`, `blur`, `center` (shown as "Position" in the Inspector), `size`, `tracking`, `rotation`, `explosion`.
+- The switch (`...Enable`) is an input of the node. All other fields are lines in `TextizoStore` (section 2).
 
 **Fields of a row:**
 
 | Field | Meaning | Write it as |
 |---|---|---|
-| `Enable` | row on or off | `1` or `0` |
+| `Enable` | row on or off (in the node) | `1` or `0` |
 | `Follower` | what moves separately | `0` letters, `1` words, `2` lines |
 | `AnimationStart` | Start Frame, counted from the first frame of the clip (0) | whole number |
 | `AnimationEnd` | End Frame. The **last** piece finishes exactly here | whole number, after the Start Frame |
@@ -179,19 +203,19 @@ The examples also write `...CurvePresetID`, the ease's name in quotes (`"out_cub
 |---|---|---|---|
 | `opacity` | 0 (invisible) to 1 | 0 to 1 | |
 | `blur` | extra softness: 0.1 is about 11 px of blur at 1080p | 0.1 to 0 | Typical 0.08 to 0.15. Values above about 0.27 add nothing at 1080p. It also blurs outlines and shadows |
-| `center` | **offset** from where the text sits, `{ x, y }`. x is in frame widths and y in frame heights; +y is up | `{ 0, 0 }` to `{ 0, 0 }` | `{ 0, -0.06 }` starts 6% of the frame height lower |
+| `center` | **offset** from where the text sits, `x,y`. x is in frame widths and y in frame heights; +y is up | `0,0` to `0,0` | `IncenterStartValue\t0,-0.06` starts 6% of the frame height lower |
 | `size` | scale around each piece's own centre: 1 is normal and 0 is gone | 0 to 1 | 1.1 to 1 gives a gentle settle; 0 to 1 is a pop |
 | `tracking` | spreads letters (or words) apart: the step between neighbours, in frame widths | 0 to 0 | 0.05 to 0 gives letters that gather in |
 | `rotation` | degrees around each piece's centre | 0 to 0 | -120 to 0 gives a spin in |
 | `explosion` | distance each piece flies, in frame widths, along its own random direction. Each piece goes 0.45 to 1.25 times the value | 0 to 1 | For an entrance use 0.3 to 0.6 down to 0. To fly away on Out, use 1 to 1.5 and fade out with an Opacity row too |
 
-**Out rows (the exit).** An Out row's `EndValue` is where that property ends up, in the same units as on the In page: `OutopacityEndValue` 0 fades out, `OutcenterEndValue` `{ 0, 0.1 }` rises 10% of the frame height, `OutsizeEndValue` 0 shrinks away. The exit always starts from wherever the In row ended, so the Out page has no Start Value: do **not** write `...StartValue` on Out rows.
+**Out rows (the exit).** An Out row's `EndValue` is where that property ends up, in the same units as on the In page: `OutopacityEndValue` 0 fades out, `OutcenterEndValue` `0,0.1` rises 10% of the frame height, `OutsizeEndValue` 0 shrinks away. The exit always starts from wherever the In row ended, so the Out page has no Start Value: do **not** write `...StartValue` on Out rows.
 
 **Out defaults:** Start Frame 100 and End Frame 130. The End Values are opacity 0, blur 0.1, size 0 and explosion 1; all others are 0.
 
 **The Rotation rows turn in 3D too:** besides `InrotationStartValue` / `EndValue` (Z), the In row has `InrotationStartX`, `InrotationEndX`, `InrotationStartY`, `InrotationEndY` (degrees), and the Out row `OutrotationEndX` and `OutrotationEndY` (section 13 has them all).
 
-**Tracking extra.** A Tracking row can have `Pivot`, what stays put while the pieces spread or close up: `0` left, `1` center (default), `2` right. For example `IntrackingPivot = Input { Value = 0, },`.
+**Tracking extra.** A Tracking row can have `Pivot`, what stays put while the pieces spread or close up: `0` left, `1` center (default), `2` right. For example the line `IntrackingPivot\t0` in `TextizoStore`.
 
 **Page extras.**
 
@@ -241,6 +265,22 @@ For example, a 5-second clip at 24 fps has frames 0 to 119, so the exit starts a
 
 **Stop at Frame** ends a page part way: `InStopEnable = Input { Value = 1, },` and `InStopFrame` (a frame from the clip's start). From there every piece keeps the look it has. The Out page has `OutStopEnable` and `OutStopFrame`.
 
+**Words timed to speech or music (Sync to Speech, for the Fusion page).** With `InSyncEnable = Input { Value = 1, },` every word stays hidden until **Words Shown** (`InSyncWords`) reaches its number: 1 the first word, 2 the second, and so on through the whole text. Each word then plays the In rows by itself, starting on the frame it came in:
+
+- The earliest In row's Start Frame lands on that frame; the other rows keep their distance from it. So give the In rows a short window for **one** word, starting at 0.
+- A row by letters staggers the letters inside each word: use the longest word's letters as N in the formula above. A row by words or lines moves each word as one piece (N is 1).
+- The Out rows keep the clip's own frames.
+- **On its own frame a word looks as its In rows start it.** An Opacity row starts from 0: the word is still invisible there and readable a few frames later. That suits speech and is late for a beat. For words that must hit a beat, leave the Opacity row out and let Size, Blur or Position bring them in. Size goes by words, from about 1.15, or 1.5 for a word that stands alone: from more, a word touches its neighbour.
+- **Keep Motion Blur off** (`MotionBlurEnable` 0). It mixes in the moment before the key, so each word would be half transparent on its own frame.
+
+Words Shown needs **keys**: one on the frame each word is said, with the word's number, and a key 0 at frame 0. In a node file the keys are a second node, `WordsShown = BezierSpline { ... }`, beside `TextizoFX1`, and `InSyncWords` points to it: example 4 shows both. Rules:
+
+- One key per word, in order, on whole frames counted from the clip's start (frame = seconds x fps). Every key has `Flags = { Linear = true, }`.
+- As many keys as words: count them as above (section 5, "Counting N"), over all lines.
+- With no keys, or `InSyncWords` left at 0, no word ever shows.
+- **The Edit page takes no keys from a file:** after Load Look... the words stay hidden. There, turn Sync to Speech on and set the keys on Words Shown in the Inspector (the diamond beside it) at each word.
+- For a whole song (several screens in one composition), and for keys set by a script, see section 16.
+
 ## 6. Eases
 
 `CurvePreset` takes the ease's number:
@@ -272,7 +312,7 @@ For example, a 5-second clip at 24 fps has frames 0 to 119, so the exit starts a
 
 Shading has **8 layers (elements)**. Element 1 is drawn on top and is the text fill; higher numbers are drawn behind it. Each element has an **Appearance**: `0` Normal (filled letters), `1` Outline, `2` Border Fill (a box behind each letter, word or line) or `3` Border Stroke (the outline of that box).
 
-**The shown-element rule (important).** The Shading page shows one element at a time, element 1 at first, through its visible `ShadingProxy...` controls, and TextizoFX keeps that element in both places. So when you change element 1, write each changed field twice, as `ShadingProxy<Field>` and as `ShadingElement1<Field>`, with identical values. Elements 2 to 8 are written once, as `ShadingElement<N><Field>`.
+**The shown-element rule (important).** The Shading page shows one element at a time, element 1 at first, through its visible `ShadingProxy...` controls, and TextizoFX keeps that element in both places. So when you change element 1, write each changed field twice, as `ShadingProxy<Field>` in the node and as `ShadingElement1<Field>` in `TextizoStore`, with identical values. Elements 2 to 8 are written once, as `ShadingElement<N><Field>`.
 
 The proxy's colours are colour inputs (one per channel); the elements' own are plain numbers:
 
@@ -281,7 +321,7 @@ The proxy's colours are colour inputs (one per channel); the elements' own are p
 | colour | `Red`, `Green`, `Blue`, `Alpha` | `RedRed`, `RedGreen`, `RedBlue`, `RedAlpha` |
 | gradient's last colour ("Color 2") | `EndRed`, `EndGreen`, `EndBlue`, `EndAlpha` | `EndRedRed`, `EndRedGreen`, `EndRedBlue`, `EndRedAlpha` |
 
-For example, a yellow fill: `ShadingElement1Red` 1, `ShadingElement1Green` 0.86, `ShadingElement1Blue` 0, and `ShadingProxyRedRed` 1, `ShadingProxyRedGreen` 0.86, `ShadingProxyRedBlue` 0.
+For example, a yellow fill: in the node `ShadingProxyRedRed` 1, `ShadingProxyRedGreen` 0.86, `ShadingProxyRedBlue` 0, and in `TextizoStore` `ShadingElement1Red\t1`, `ShadingElement1Green\t0.86`, `ShadingElement1Blue\t0` (a value at its default can be left out: white is 1, 1, 1). A point is `{ x, y }` in the node and `x,y` in `TextizoStore`.
 
 **Element fields:**
 
@@ -312,11 +352,7 @@ For example, a yellow fill: `ShadingElement1Red` 1, `ShadingElement1Green` 0.86,
 - **Boxes need room.** Measure box sizes in **em = 0.064 x Size** (frame widths). Padding under about 0.2 em looks cramped, a round under about 0.15 em looks square.
 - **Caption pill behind the line:** element 2 Border Fill, `BorderLevel` 2, extend about 0.6 em / 0.28 em, round 1 em or more; animate it with an In Size row by lines (0 to 1, out_back, S 12) and the words with Opacity and Position rows by words starting about 4 frames later.
 - **Word chips** (one box per word): put 2 or 3 spaces between the words in the text, then extend about 0.3 em / 0.22 em and round 1 em. Animate by words.
-- **Gradient fill (element 1):** `ColorMode` 1, `GradientAngle` -90, `MappingLevel` 3, `MappingSize` 1, the first and last colours as Color and Color 2, and the gradient on both `ShadingProxyGradient` and `ShadingElement1Gradient`:
-
-```
-				ShadingElement1Gradient = Input { Value = "0:1,0.24,0.55,1;1:0.2,0.4,1,1", },
-```
+- **Gradient fill (element 1):** `ColorMode` 1, `GradientAngle` -90, `MappingLevel` 3, `MappingSize` 1, the first and last colours as Color and Color 2, and the gradient on both, `ShadingProxyGradient = Input { Value = "0:1,0.24,0.55,1;1:0.2,0.4,1,1", },` in the node and `ShadingElement1Gradient\t=0:1,0.24,0.55,1;1:0.2,0.4,1,1` in `TextizoStore`.
 
 **Boxes follow** only the rows animated at their own level or above: a word box follows `words` and `lines` rows, a line box `lines` rows. If letters animate inside word boxes, add an Opacity row by words.
 
@@ -324,7 +360,7 @@ For example, a yellow fill: `ShadingElement1Red` 1, `ShadingElement1Green` 0.86,
 
 | Name | Use |
 |---|---|
-| `MotionBlurEnable` | `1` for fast, big moves (pops, drops, spins). `0` for calm fades |
+| `MotionBlurEnable` | `1` for fast, big moves (pops, drops, spins). `0` for calm fades and for words timed to speech or music (section 5) |
 | `MotionBlurShutterAngle` | `180` |
 | `MotionBlurSamples` | Quality, 1 to 10. Use `2` |
 | `MotionBlurBias` | `0` |
@@ -332,17 +368,17 @@ For example, a yellow fill: `ShadingElement1Red` 1, `ShadingElement1Green` 0.86,
 
 ## 9. TextizoFX's own controls
 
-**Effects** (the Effects page). Each effect has a switch, `Fx<Effect>On`, and its own controls (section 13 lists them all, by section):
+**Effects** (the Effects page). Each effect has a switch in the node, `Fx<Effect>On`, and its own settings in `TextizoStore` (section 13 lists them all, by section):
 
 | Effect | Switch | What it does |
 |---|---|---|
-| Glow | `FxGlowOn` | a soft glow round the text, in its own colours (`FxGlowTextColors` 1) or one colour (`FxGlowTextColors` 0 and `FxGlowColorRed`, `FxGlowColorGreen`, `FxGlowColorBlue`); `FxGlowAmount` (1), `FxGlowSize` (1) |
+| Glow | `FxGlowOn` | a soft glow round the text, in its own colours (`FxGlowTextColors` 1) or one colour (`FxGlowTextColors` 0 and `FxGlowColor`, red, green and blue in one line: `FxGlowColor\t1,0.53,0`); `FxGlowAmount` (1), `FxGlowSize` (1) |
 | Fire | `FxFireOn` | flames rising from the letters |
 | Frost | `FxFrostOn` | an icy crust and cold mist |
 | Smoke | `FxSmokeOn` | smoke drifting off the letters |
 | Electric | `FxElectricOn` | crackling arcs along the letters |
 | Light Rays | `FxRaysOn` | rays of light streaming from the text |
-| Shine | `FxShineOn` | a light sweep across the letters |
+| Shine | `FxShineOn` | a white light sweep across the letters. It turns small words white as it passes: give those a lower `FxShineAmount` (0.5) and a colour near their own (`FxShineColor`) |
 | Sparkles | `FxSparkleOn` | sparkles round the text |
 | Glitch | `FxGlitchOn` | digital glitch slices and colour splits |
 | Dust | `FxDustOn` | dust drifting round the text |
@@ -353,9 +389,12 @@ An effect's `Fx<Effect>Letters` stays `0` (All Letters). Effects cost render tim
 
 **The 3D turn:** `RotationX` and `RotationY` on the Text page (section 3) and the Rotation rows' X and Y (section 4), seen in perspective.
 
-**Overlap rows** (`Ov1` to `Ov4`, on the In page): extra animations at their own frames, over the In and Out rows (Size and Opacity multiply them, Position, Rotation, Blur and Tracking add to them). Each has `Ov<n>On`, `Ov<n>Prop` (0 Size, 1 Position, 2 Rotation, 3 Opacity, 4 Blur, 5 Tracking), `Ov<n>Animate` (0 letters, 1 words, 2 lines), `Ov<n>Start`, `Ov<n>End` (frames), `Ov<n>Stagger`, `Ov<n>Ease` (the ease's number, section 6) and the property's From and To (`Ov<n>SizeFrom`, `Ov<n>SizeTo`, `Ov<n>PositionFrom` ...). For example a pulse in the middle of a hold: `Ov1Prop` 0, `Ov1Start` 48, `Ov1End` 60, `Ov1SizeFrom` 1, `Ov1SizeTo` 1.12, `Ov1Ease` 26.
+**Overlap rows** (`Ov1` to `Ov4`, on the In page): extra animations at their own frames, over the In and Out rows (Size and Opacity multiply them, Position, Rotation, Blur and Tracking add to them). Each has its switch in the node, `Ov<n>On`, and in `TextizoStore` `Ov<n>Prop` (0 Size, 1 Position, 2 Rotation, 3 Opacity, 4 Blur, 5 Tracking), `Ov<n>Animate` (0 letters, 1 words, 2 lines), `Ov<n>Start`, `Ov<n>End` (frames), `Ov<n>Stagger`, `Ov<n>Ease` (the ease's number, section 6) and the property's From and To (`Ov<n>SizeFrom`, `Ov<n>SizeTo`, `Ov<n>PositionFrom` ...). For example a pulse in the middle of a hold: `Ov1Prop` 0, `Ov1Start` 48, `Ov1End` 60, `Ov1SizeFrom` 1, `Ov1SizeTo` 1.12, `Ov1Ease` 26.
 
-**Fit to Frame** (`FitToFrame`, on by default) shrinks text that would run out of the frame. Leave it on.
+**Fit to Frame** (`FitToFrame`, on by default) shrinks text that would run out of the frame. Leave it on, with two exceptions where it needs 0:
+
+- **Size is animated or follows a camera** (section 16). The text stops growing once a line is about 0.87 of the frame wide, whatever Size says.
+- **One letter or digit should fill the frame.** It fits the line's height, with the room above and below the letters, so a single digit stops at about half the frame's height.
 
 ## 10. What looks good
 
@@ -407,39 +446,12 @@ These are complete looks, written short (only what differs from TextizoFX's defa
 				Size = Input { Value = 2.6, },
 				Tracking = Input { Value = -0.003, },
 				InopacityEnable = Input { Value = 1, },
-				InopacityAnimationEnd = Input { Value = 22, },
-				InopacityStagger = Input { Value = 20, },
-				InopacityCurvePreset = Input { Value = 15, },
-				InopacityCurvePresetID = Input { Value = "in_out_sine", },
 				InblurEnable = Input { Value = 1, },
-				InblurAnimationEnd = Input { Value = 26, },
-				InblurStagger = Input { Value = 14.3, },
-				InblurStartValue = Input { Value = 0.12, },
-				InblurCurvePreset = Input { Value = 5, },
-				InblurCurvePresetID = Input { Value = "out_cubic", },
 				InsizeEnable = Input { Value = 1, },
-				InsizeAnimationEnd = Input { Value = 25, },
-				InsizeStagger = Input { Value = 15.4, },
-				InsizeStartValue = Input { Value = 1.1, },
-				InsizeCurvePreset = Input { Value = 8, },
-				InsizeCurvePresetID = Input { Value = "out_quart", },
 				OutopacityEnable = Input { Value = 1, },
-				OutopacityAnimationEnd = Input { Value = 112, },
-				OutopacityStagger = Input { Value = 24, },
-				OutopacityCurvePreset = Input { Value = 15, },
-				OutopacityCurvePresetID = Input { Value = "in_out_sine", },
 				OutblurEnable = Input { Value = 1, },
-				OutblurAnimationEnd = Input { Value = 112, },
-				OutblurStagger = Input { Value = 24, },
-				OutblurEndValue = Input { Value = 0.12, },
-				OutblurCurvePreset = Input { Value = 1, },
-				OutblurCurvePresetID = Input { Value = "in_quad", },
 				OutsizeEnable = Input { Value = 1, },
-				OutsizeAnimationEnd = Input { Value = 112, },
-				OutsizeStagger = Input { Value = 24, },
-				OutsizeEndValue = Input { Value = 0.95, },
-				OutsizeCurvePreset = Input { Value = 1, },
-				OutsizeCurvePresetID = Input { Value = "in_quad", },
+				TextizoStore = Input { Value = "InopacityAnimationEnd\t22\nInopacityStagger\t20\nInopacityCurvePreset\t15\nInopacityCurvePresetID\t=in_out_sine\nInblurAnimationEnd\t26\nInblurStagger\t14.3\nInblurStartValue\t0.12\nInblurCurvePreset\t5\nInblurCurvePresetID\t=out_cubic\nInsizeAnimationEnd\t25\nInsizeStagger\t15.4\nInsizeStartValue\t1.1\nInsizeCurvePreset\t8\nInsizeCurvePresetID\t=out_quart\nOutopacityAnimationEnd\t112\nOutopacityStagger\t24\nOutopacityCurvePreset\t15\nOutopacityCurvePresetID\t=in_out_sine\nOutblurAnimationEnd\t112\nOutblurStagger\t24\nOutblurEndValue\t0.12\nOutblurCurvePreset\t1\nOutblurCurvePresetID\t=in_quad\nOutsizeAnimationEnd\t112\nOutsizeStagger\t24\nOutsizeEndValue\t0.95\nOutsizeCurvePreset\t1\nOutsizeCurvePresetID\t=in_quad\nRowExtrasKept\t2\n", },
 			},
 			ViewInfo = OperatorInfo { Pos = { 0, 0 } },
 		},
@@ -465,56 +477,15 @@ These are complete looks, written short (only what differs from TextizoFX's defa
 				Size = Input { Value = 1.8, },
 				ShadingProxyRedGreen = Input { Value = 0.8392, },
 				ShadingProxyRedBlue = Input { Value = 0.0392, },
-				ShadingElement1Green = Input { Value = 0.8392, },
-				ShadingElement1Blue = Input { Value = 0.0392, },
-				ShadingElement2Enable = Input { Value = 1, },
-				ShadingElement2Thickness = Input { Value = 0.00675, },
-				ShadingElement2Red = Input { Value = 0, },
-				ShadingElement3Enable = Input { Value = 1, },
-				ShadingElement3Opacity = Input { Value = 0.85, },
-				ShadingElement3Offset = Input { Value = { 0.0045, -0.009 }, },
-				ShadingElement3SoftnessX = Input { Value = 0, },
-				ShadingElement3SoftnessY = Input { Value = 0, },
 				InopacityEnable = Input { Value = 1, },
-				InopacityAnimationEnd = Input { Value = 18, },
-				InopacityStagger = Input { Value = 37.5, },
-				InopacityCurvePreset = Input { Value = 2, },
-				InopacityCurvePresetID = Input { Value = "out_quad", },
 				IncenterEnable = Input { Value = 1, },
-				IncenterAnimationEnd = Input { Value = 26, },
-				IncenterStagger = Input { Value = 12.5, },
-				IncenterStartValue = Input { Value = { 0, -0.12 }, },
-				IncenterCurvePreset = Input { Value = 23, },
-				IncenterCurvePresetID = Input { Value = "out_back", },
 				InsizeEnable = Input { Value = 1, },
-				InsizeAnimationEnd = Input { Value = 28, },
-				InsizeStagger = Input { Value = 10.7, },
-				InsizeCurvePreset = Input { Value = 26, },
-				InsizeCurvePresetID = Input { Value = "out_elastic", },
 				InrotationEnable = Input { Value = 1, },
-				InrotationAnimationEnd = Input { Value = 26, },
-				InrotationStagger = Input { Value = 12.5, },
-				InrotationStartValue = Input { Value = -120, },
-				InrotationCurvePreset = Input { Value = 23, },
-				InrotationCurvePresetID = Input { Value = "out_back", },
 				OutcenterEnable = Input { Value = 1, },
-				OutcenterAnimationEnd = Input { Value = 115, },
-				OutcenterStagger = Input { Value = 16.7, },
-				OutcenterEndValue = Input { Value = { 0, 0.1 }, },
-				OutcenterCurvePreset = Input { Value = 22, },
-				OutcenterCurvePresetID = Input { Value = "in_back", },
 				OutsizeEnable = Input { Value = 1, },
-				OutsizeAnimationEnd = Input { Value = 115, },
-				OutsizeStagger = Input { Value = 16.7, },
-				OutsizeCurvePreset = Input { Value = 22, },
-				OutsizeCurvePresetID = Input { Value = "in_back", },
 				OutrotationEnable = Input { Value = 1, },
-				OutrotationAnimationEnd = Input { Value = 115, },
-				OutrotationStagger = Input { Value = 16.7, },
-				OutrotationEndValue = Input { Value = 180, },
-				OutrotationCurvePreset = Input { Value = 22, },
-				OutrotationCurvePresetID = Input { Value = "in_back", },
 				MotionBlurEnable = Input { Value = 1, },
+				TextizoStore = Input { Value = "ShadingElement1Green\t0.8392\nShadingElement1Blue\t0.0392\nShadingElement2Enable\t1\nShadingElement2Thickness\t0.00675\nShadingElement2Red\t0\nShadingElement3Enable\t1\nShadingElement3Opacity\t0.85\nShadingElement3Offset\t0.0045,-0.009\nShadingElement3SoftnessX\t0\nShadingElement3SoftnessY\t0\nInopacityAnimationEnd\t18\nInopacityStagger\t37.5\nInopacityCurvePreset\t2\nInopacityCurvePresetID\t=out_quad\nIncenterAnimationEnd\t26\nIncenterStagger\t12.5\nIncenterStartValue\t0,-0.12\nIncenterCurvePreset\t23\nIncenterCurvePresetID\t=out_back\nInsizeAnimationEnd\t28\nInsizeStagger\t10.7\nInsizeCurvePreset\t26\nInsizeCurvePresetID\t=out_elastic\nInrotationAnimationEnd\t26\nInrotationStagger\t12.5\nInrotationStartValue\t-120\nInrotationCurvePreset\t23\nInrotationCurvePresetID\t=out_back\nOutcenterAnimationEnd\t115\nOutcenterStagger\t16.7\nOutcenterEndValue\t0,0.1\nOutcenterCurvePreset\t22\nOutcenterCurvePresetID\t=in_back\nOutsizeAnimationEnd\t115\nOutsizeStagger\t16.7\nOutsizeCurvePreset\t22\nOutsizeCurvePresetID\t=in_back\nOutrotationAnimationEnd\t115\nOutrotationStagger\t16.7\nOutrotationEndValue\t180\nOutrotationCurvePreset\t22\nOutrotationCurvePresetID\t=in_back\nRowExtrasKept\t2\n", },
 			},
 			ViewInfo = OperatorInfo { Pos = { 0, 0 } },
 		},
@@ -539,41 +510,13 @@ These are complete looks, written short (only what differs from TextizoFX's defa
 				Style = Input { Value = "Regular", },
 				Size = Input { Value = 1.6, },
 				ShadingProxyRedRed = Input { Value = 0.9137, },
-				ShadingElement1Red = Input { Value = 0.9137, },
 				InopacityEnable = Input { Value = 1, },
-				InopacityAnimationEnd = Input { Value = 20, },
-				InopacityStagger = Input { Value = 100, },
-				InopacityCurvePreset = Input { Value = 2, },
-				InopacityCurvePresetID = Input { Value = "out_quad", },
 				InblurEnable = Input { Value = 1, },
-				InblurAnimationEnd = Input { Value = 25, },
-				InblurStagger = Input { Value = 28.6, },
-				InblurStartValue = Input { Value = 0.2, },
-				InblurCurvePreset = Input { Value = 5, },
-				InblurCurvePresetID = Input { Value = "out_cubic", },
 				InsizeEnable = Input { Value = 1, },
-				InsizeAnimationEnd = Input { Value = 27, },
-				InsizeStagger = Input { Value = 22.2, },
-				InsizeStartValue = Input { Value = 1.35, },
-				InsizeCurvePreset = Input { Value = 5, },
-				InsizeCurvePresetID = Input { Value = "out_cubic", },
 				OutopacityEnable = Input { Value = 1, },
-				OutopacityAnimationEnd = Input { Value = 114, },
-				OutopacityStagger = Input { Value = 20, },
-				OutopacityCurvePreset = Input { Value = 1, },
-				OutopacityCurvePresetID = Input { Value = "in_quad", },
 				OutblurEnable = Input { Value = 1, },
-				OutblurAnimationEnd = Input { Value = 114, },
-				OutblurStagger = Input { Value = 20, },
-				OutblurEndValue = Input { Value = 0.2, },
-				OutblurCurvePreset = Input { Value = 1, },
-				OutblurCurvePresetID = Input { Value = "in_quad", },
 				FxGlowOn = Input { Value = 1, },
-				FxGlowAmount = Input { Value = 1.2, },
-				FxGlowTextColors = Input { Value = 0, },
-				FxGlowColorRed = Input { Value = 0, },
-				FxGlowColorGreen = Input { Value = 0.898, },
-				FxGlowColorBlue = Input { Value = 1, },
+				TextizoStore = Input { Value = "ShadingElement1Red\t0.9137\nInopacityAnimationEnd\t20\nInopacityStagger\t100\nInopacityCurvePreset\t2\nInopacityCurvePresetID\t=out_quad\nInblurAnimationEnd\t25\nInblurStagger\t28.6\nInblurStartValue\t0.2\nInblurCurvePreset\t5\nInblurCurvePresetID\t=out_cubic\nInsizeAnimationEnd\t27\nInsizeStagger\t22.2\nInsizeStartValue\t1.35\nInsizeCurvePreset\t5\nInsizeCurvePresetID\t=out_cubic\nOutopacityAnimationEnd\t114\nOutopacityStagger\t20\nOutopacityCurvePreset\t1\nOutopacityCurvePresetID\t=in_quad\nOutblurAnimationEnd\t114\nOutblurStagger\t20\nOutblurEndValue\t0.2\nOutblurCurvePreset\t1\nOutblurCurvePresetID\t=in_quad\nFxGlowAmount\t1.2\nFxGlowTextColors\t0\nFxGlowColor\t0,0.898,1\nRowExtrasKept\t2\n", },
 			},
 			ViewInfo = OperatorInfo { Pos = { 0, 0 } },
 		},
@@ -582,6 +525,45 @@ These are complete looks, written short (only what differs from TextizoFX's defa
 }
 ```
 <!-- /example3 -->
+
+**Example 4: words timed to speech (`TextizoFX-04A`), for the Fusion page.** Six words come in on frames 10, 22, 34, 50, 60 and 70; each rises into place, its letters one frame apart. `WordsShown` holds the keys (section 5).
+
+<!-- example4 -->
+```lua
+{
+	Tools = ordered() {
+		TextizoFX1 = ofx.com.clipizo.textizofx {
+			Inputs = {
+				StateVersion = Input { Value = 12, },
+				TextEdited = Input { Value = 1, },
+				StyledText = Input { Value = "Say every word\nright on time", },
+				Font = Input { Value = "Montserrat", },
+				Style = Input { Value = "Bold", },
+				Size = Input { Value = 1.6, },
+				InSyncEnable = Input { Value = 1, },
+				InSyncWords = Input { SourceOp = "WordsShown", Source = "Value", },
+				InopacityEnable = Input { Value = 1, },
+				IncenterEnable = Input { Value = 1, },
+				TextizoStore = Input { Value = "InopacityAnimationEnd\t8\nInopacityStagger\t25\nInopacityCurvePreset\t2\nInopacityCurvePresetID\t=out_quad\nIncenterAnimationEnd\t12\nIncenterStagger\t12.5\nIncenterStartValue\t0,-0.05\nIncenterCurvePreset\t23\nIncenterCurvePresetID\t=out_back\nRowExtrasKept\t2\n", },
+			},
+			ViewInfo = OperatorInfo { Pos = { 0, 0 } },
+		},
+		WordsShown = BezierSpline {
+			KeyFrames = {
+				[0] = { 0, Flags = { Linear = true, }, },
+				[10] = { 1, Flags = { Linear = true, }, },
+				[22] = { 2, Flags = { Linear = true, }, },
+				[34] = { 3, Flags = { Linear = true, }, },
+				[50] = { 4, Flags = { Linear = true, }, },
+				[60] = { 5, Flags = { Linear = true, }, },
+				[70] = { 6, Flags = { Linear = true, }, },
+			},
+		},
+	},
+	ActiveTool = "TextizoFX1"
+}
+```
+<!-- /example4 -->
 
 ## 12. The ready looks
 
@@ -626,883 +608,373 @@ TextizoFX's Look menu has these looks (the kit's `presets/` folder holds each as
 
 ## 13. Every control
 
-Every input a look can set, by page, as it is written in a TextizoFX node. "(element storage)" marks the Shading elements' own inputs (written by looks; the Shading page shows one element at a time through its `ShadingProxy...` controls, section 7). Menus list their numbers.
+Every value a look can set. "Goes in" says where it is written (section 2): `node`, an input of its own, or `store`, a line in `TextizoStore`. Menus list their numbers. Controls that repeat are listed once, after the pages: those of the Shading elements (`ShadingElement<N>...`; the Shading page shows one element at a time through its `ShadingProxy...` controls, section 7), the animation rows (`<page><row>...`) and the Overlap rows (`Ov<n>...`).
 
 <!-- controls -->
 ### Text page
 
-| Node input | Label | Section | Default | Range or menu (number: ID) |
-|---|---|---|---|---|
-| `StateVersion` | State Version |  | 12 |  |
-| `TextEdited` | Text Edited |  | 0 |  |
-| `InEnable` | Enable |  | 1 |  |
-| `StyledText` | Text | Text | "" |  |
-| `Font` | Font |  | "Arial" |  |
-| `Style` | Style |  | "Regular" |  |
-| `Center` | Center | Font and Layout | { 0.5, 0.5 } |  |
-| `Size` | Size | Font and Layout | 1 | 0.0001 to 50.0 |
-| `Tracking` | Tracking | Font and Layout | 0 |  |
-| `LineSpacing` | Line Spacing | Font and Layout | 1 |  |
-| `Alignment` | Alignment | Font and Layout | 1 | 0 Left, 1 Center, 2 Right |
-| `VerticalAnchor` | Vertical Anchor |  | 1 | 0 Top, 1 Center, 2 Baseline, 3 Bottom |
-| `RotationX` | Rotation X | Font and Layout | 0 |  |
-| `RotationY` | Rotation Y | Font and Layout | 0 |  |
-| `Rotation` | Rotation Z | Font and Layout | 0 |  |
-| `RedRed` | Color (Red) | Font and Layout | 1 |  |
-| `RedGreen` | Color (Green) | Font and Layout | 1 |  |
-| `RedBlue` | Color (Blue) | Font and Layout | 1 |  |
-| `RedAlpha` | Color (Alpha) | Font and Layout | 1 |  |
-| `FitToFrame` | Fit to Frame | Font and Layout | 1 |  |
-| `Kashida` | Kashida | Font and Layout | 0 | 0 Even, 1 Natural |
-| `TextCase` | Case | Font and Layout | 0 | 0 As Typed, 1 All Caps, 2 Lowercase, 3 Small Caps, 4 All Small Caps |
+| Name | Goes in | Label | Section | Default | Range or menu (number: ID) |
+|---|---|---|---|---|---|
+| `StateVersion` | node | State Version |  | 12 |  |
+| `TextEdited` | node | Text Edited |  | 0 |  |
+| `InEnable` | node | Enable |  | 1 |  |
+| `StyledText` | node | Text | Text | "" |  |
+| `Font` | node | Font |  | "Arial" |  |
+| `Style` | node | Style |  | "Regular" |  |
+| `Center` | node | Center | Font and Layout | { 0.5, 0.5 } |  |
+| `Size` | node | Size | Font and Layout | 1 | 0.0001 to 50 |
+| `Tracking` | node | Tracking | Font and Layout | 0 |  |
+| `LineSpacing` | node | Line Spacing | Font and Layout | 1 |  |
+| `Alignment` | node | Alignment | Font and Layout | 1 | 0 Left, 1 Center, 2 Right |
+| `VerticalAnchor` | node | Vertical Anchor |  | 1 | 0 Top, 1 Center, 2 Baseline, 3 Bottom |
+| `RotationX` | node | Rotation X | Font and Layout | 0 |  |
+| `RotationY` | node | Rotation Y | Font and Layout | 0 |  |
+| `Rotation` | node | Rotation Z | Font and Layout | 0 |  |
+| `RedRed` | node | Color (Red) | Font and Layout | 1 |  |
+| `RedGreen` | node | Color (Green) | Font and Layout | 1 |  |
+| `RedBlue` | node | Color (Blue) | Font and Layout | 1 |  |
+| `RedAlpha` | node | Color (Alpha) | Font and Layout | 1 |  |
+| `FitToFrame` | node | Fit to Frame | Font and Layout | 1 |  |
+| `Kashida` | node | Kashida | Font and Layout | 0 | 0 Even, 1 Natural |
+| `TextCase` | node | Case | Font and Layout | 0 | 0 As Typed, 1 All Caps, 2 Lowercase, 3 Small Caps, 4 All Small Caps |
 
 ### Shading page
 
-| Node input | Label | Section | Default | Range or menu (number: ID) |
-|---|---|---|---|---|
-| `ShadingActiveElement` | Element |  | 0 (element_1) | 0 element_1, 1 element_2, 2 element_3, 3 element_4, 4 element_5, 5 element_6, 6 element_7, 7 element_8 |
-| `ShadingProxyEnable` | Enabled |  | 1 |  |
-| `ShadingProxyLetters` | Letters |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingProxyAppearance` | Appearance |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingProxyOpacity` | Opacity |  | 1 |  |
-| `ShadingProxyThickness` | Thickness |  | 0.02 |  |
-| `ShadingProxyJoinStyle` | Join Style |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingProxyLineStyle` | Line Style |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingProxyOffset` | Offset |  | { 0.0, 0.0 } |  |
-| `ShadingProxySoftnessX` | Softness X |  | 0 |  |
-| `ShadingProxySoftnessY` | Softness Y |  | 0 |  |
-| `ShadingProxyBorderLevel` | Border |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingProxyBorderExtendX` | Extend X |  | 0 |  |
-| `ShadingProxyBorderExtendY` | Extend Y |  | 0 |  |
-| `ShadingProxyBorderRound` | Round |  | 0 |  |
-| `ShadingProxyColorMode` | Fill |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingProxyGradient` | Gradient |  | None |  |
-| `ShadingProxyGradientAngle` | Angle |  | 0 |  |
-| `ShadingProxyMappingSize` | Scale |  | 1.5 |  |
-| `ShadingProxyMappingAspect` | Aspect |  | 1 |  |
-| `ShadingProxyMappingLevel` | Span |  | 0 | 0 Letter, 1 Word, 2 Line, 3 Text |
-| `ShadingProxyGradientStart` | Gradient Start |  | { 0.25, 0.5 } |  |
-| `ShadingProxyGradientEnd` | Gradient End |  | { 0.75, 0.5 } |  |
-| `ShadingProxyRedRed` | Color (Red) |  | 1 |  |
-| `ShadingProxyRedGreen` | Color (Green) |  | 1 |  |
-| `ShadingProxyRedBlue` | Color (Blue) |  | 1 |  |
-| `ShadingProxyRedAlpha` | Color (Alpha) |  | 1 |  |
-| `ShadingProxyEndRedRed` | Color 2 (Red) |  | 1 |  |
-| `ShadingProxyEndRedGreen` | Color 2 (Green) |  | 1 |  |
-| `ShadingProxyEndRedBlue` | Color 2 (Blue) |  | 1 |  |
-| `ShadingProxyEndRedAlpha` | Color 2 (Alpha) |  | 1 |  |
-| `ShadingElement1Enable` | Enabled (element storage) |  | 1 |  |
-| `ShadingElement1Appearance` | Appearance (element storage) |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement1Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement1Thickness` | Thickness (element storage) |  | 0.02 |  |
-| `ShadingElement1JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement1LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement1Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement1SoftnessX` | Softness X (element storage) |  | 0 |  |
-| `ShadingElement1SoftnessY` | Softness Y (element storage) |  | 0 |  |
-| `ShadingElement1BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement1BorderExtendX` | Extend Horizontal (element storage) |  | 0 |  |
-| `ShadingElement1BorderExtendY` | Extend Vertical (element storage) |  | 0 |  |
-| `ShadingElement1BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement1ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement1Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement1GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement1GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement1MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement1MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement1MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement1GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement1GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement1Red` | Color (element storage) |  | 1 |  |
-| `ShadingElement1Green` | Green (element storage) |  | 1 |  |
-| `ShadingElement1Blue` | Blue (element storage) |  | 1 |  |
-| `ShadingElement1Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement1EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement1EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement1EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement1EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement2Enable` | Enabled (element storage) |  | 0 |  |
-| `ShadingElement2Appearance` | Appearance (element storage) |  | 1 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement2Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement2Thickness` | Thickness (element storage) |  | 0.004 |  |
-| `ShadingElement2JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement2LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement2Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement2SoftnessX` | Softness X (element storage) |  | 0 |  |
-| `ShadingElement2SoftnessY` | Softness Y (element storage) |  | 0 |  |
-| `ShadingElement2BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement2BorderExtendX` | Extend Horizontal (element storage) |  | 0 |  |
-| `ShadingElement2BorderExtendY` | Extend Vertical (element storage) |  | 0 |  |
-| `ShadingElement2BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement2ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement2Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement2GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement2GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement2MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement2MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement2MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement2GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement2GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement2Red` | Color (element storage) |  | 1 |  |
-| `ShadingElement2Green` | Green (element storage) |  | 0 |  |
-| `ShadingElement2Blue` | Blue (element storage) |  | 0 |  |
-| `ShadingElement2Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement2EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement2EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement2EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement2EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement3Enable` | Enabled (element storage) |  | 0 |  |
-| `ShadingElement3Appearance` | Appearance (element storage) |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement3Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement3Thickness` | Thickness (element storage) |  | 0.02 |  |
-| `ShadingElement3JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement3LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement3Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement3SoftnessX` | Softness X (element storage) |  | 0.01 |  |
-| `ShadingElement3SoftnessY` | Softness Y (element storage) |  | 0.01 |  |
-| `ShadingElement3BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement3BorderExtendX` | Extend Horizontal (element storage) |  | 0 |  |
-| `ShadingElement3BorderExtendY` | Extend Vertical (element storage) |  | 0 |  |
-| `ShadingElement3BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement3ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement3Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement3GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement3GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement3MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement3MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement3MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement3GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement3GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement3Red` | Color (element storage) |  | 0 |  |
-| `ShadingElement3Green` | Green (element storage) |  | 0 |  |
-| `ShadingElement3Blue` | Blue (element storage) |  | 0 |  |
-| `ShadingElement3Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement3EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement3EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement3EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement3EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement4Enable` | Enabled (element storage) |  | 0 |  |
-| `ShadingElement4Appearance` | Appearance (element storage) |  | 2 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement4Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement4Thickness` | Thickness (element storage) |  | 0.02 |  |
-| `ShadingElement4JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement4LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement4Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement4SoftnessX` | Softness X (element storage) |  | 0 |  |
-| `ShadingElement4SoftnessY` | Softness Y (element storage) |  | 0 |  |
-| `ShadingElement4BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement4BorderExtendX` | Extend Horizontal (element storage) |  | 0.02 |  |
-| `ShadingElement4BorderExtendY` | Extend Vertical (element storage) |  | 0.02 |  |
-| `ShadingElement4BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement4ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement4Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement4GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement4GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement4MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement4MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement4MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement4GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement4GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement4Red` | Color (element storage) |  | 0 |  |
-| `ShadingElement4Green` | Green (element storage) |  | 0 |  |
-| `ShadingElement4Blue` | Blue (element storage) |  | 1 |  |
-| `ShadingElement4Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement4EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement4EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement4EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement4EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement5Enable` | Enabled (element storage) |  | 0 |  |
-| `ShadingElement5Appearance` | Appearance (element storage) |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement5Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement5Thickness` | Thickness (element storage) |  | 0.02 |  |
-| `ShadingElement5JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement5LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement5Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement5SoftnessX` | Softness X (element storage) |  | 0 |  |
-| `ShadingElement5SoftnessY` | Softness Y (element storage) |  | 0 |  |
-| `ShadingElement5BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement5BorderExtendX` | Extend Horizontal (element storage) |  | 0 |  |
-| `ShadingElement5BorderExtendY` | Extend Vertical (element storage) |  | 0 |  |
-| `ShadingElement5BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement5ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement5Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement5GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement5GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement5MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement5MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement5MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement5GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement5GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement5Red` | Color (element storage) |  | 1 |  |
-| `ShadingElement5Green` | Green (element storage) |  | 1 |  |
-| `ShadingElement5Blue` | Blue (element storage) |  | 1 |  |
-| `ShadingElement5Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement5EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement5EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement5EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement5EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement6Enable` | Enabled (element storage) |  | 0 |  |
-| `ShadingElement6Appearance` | Appearance (element storage) |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement6Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement6Thickness` | Thickness (element storage) |  | 0.02 |  |
-| `ShadingElement6JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement6LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement6Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement6SoftnessX` | Softness X (element storage) |  | 0 |  |
-| `ShadingElement6SoftnessY` | Softness Y (element storage) |  | 0 |  |
-| `ShadingElement6BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement6BorderExtendX` | Extend Horizontal (element storage) |  | 0 |  |
-| `ShadingElement6BorderExtendY` | Extend Vertical (element storage) |  | 0 |  |
-| `ShadingElement6BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement6ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement6Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement6GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement6GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement6MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement6MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement6MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement6GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement6GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement6Red` | Color (element storage) |  | 1 |  |
-| `ShadingElement6Green` | Green (element storage) |  | 1 |  |
-| `ShadingElement6Blue` | Blue (element storage) |  | 1 |  |
-| `ShadingElement6Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement6EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement6EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement6EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement6EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement7Enable` | Enabled (element storage) |  | 0 |  |
-| `ShadingElement7Appearance` | Appearance (element storage) |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement7Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement7Thickness` | Thickness (element storage) |  | 0.02 |  |
-| `ShadingElement7JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement7LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement7Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement7SoftnessX` | Softness X (element storage) |  | 0 |  |
-| `ShadingElement7SoftnessY` | Softness Y (element storage) |  | 0 |  |
-| `ShadingElement7BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement7BorderExtendX` | Extend Horizontal (element storage) |  | 0 |  |
-| `ShadingElement7BorderExtendY` | Extend Vertical (element storage) |  | 0 |  |
-| `ShadingElement7BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement7ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement7Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement7GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement7GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement7MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement7MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement7MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement7GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement7GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement7Red` | Color (element storage) |  | 1 |  |
-| `ShadingElement7Green` | Green (element storage) |  | 1 |  |
-| `ShadingElement7Blue` | Blue (element storage) |  | 1 |  |
-| `ShadingElement7Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement7EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement7EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement7EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement7EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement8Enable` | Enabled (element storage) |  | 0 |  |
-| `ShadingElement8Appearance` | Appearance (element storage) |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
-| `ShadingElement8Opacity` | Opacity (element storage) |  | 1 |  |
-| `ShadingElement8Thickness` | Thickness (element storage) |  | 0.02 |  |
-| `ShadingElement8JoinStyle` | Join Style (element storage) |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
-| `ShadingElement8LineStyle` | Line Style (element storage) |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
-| `ShadingElement8Offset` | Offset (element storage) |  | { 0.0, 0.0 } |  |
-| `ShadingElement8SoftnessX` | Softness X (element storage) |  | 0 |  |
-| `ShadingElement8SoftnessY` | Softness Y (element storage) |  | 0 |  |
-| `ShadingElement8BorderLevel` | Border Level (element storage) |  | 0 | 0 Letter, 1 Word, 2 Line |
-| `ShadingElement8BorderExtendX` | Extend Horizontal (element storage) |  | 0 |  |
-| `ShadingElement8BorderExtendY` | Extend Vertical (element storage) |  | 0 |  |
-| `ShadingElement8BorderRound` | Round (element storage) |  | 0 |  |
-| `ShadingElement8ColorMode` | Color Mode (element storage) |  | 0 | 0 Solid, 1 Gradient |
-| `ShadingElement8Gradient` | Shading Gradient (element storage) |  | None |  |
-| `ShadingElement8GradientSeedPending` | Gradient Seed Pending (element storage) |  | 1 |  |
-| `ShadingElement8GradientAngle` | Mapping Angle (element storage) |  | 0 |  |
-| `ShadingElement8MappingSize` | Mapping Size (element storage) |  | 1.5 |  |
-| `ShadingElement8MappingAspect` | Mapping Aspect (element storage) |  | 1 |  |
-| `ShadingElement8MappingLevel` | Mapping Level (element storage) |  | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
-| `ShadingElement8GradientStart` | Gradient Start (element storage) |  | { 0.25, 0.5 } |  |
-| `ShadingElement8GradientEnd` | Gradient End (element storage) |  | { 0.75, 0.5 } |  |
-| `ShadingElement8Red` | Color (element storage) |  | 1 |  |
-| `ShadingElement8Green` | Green (element storage) |  | 1 |  |
-| `ShadingElement8Blue` | Blue (element storage) |  | 1 |  |
-| `ShadingElement8Alpha` | Alpha (element storage) |  | 1 |  |
-| `ShadingElement8EndRed` | Color 2 (element storage) |  | 1 |  |
-| `ShadingElement8EndGreen` | Green 2 (element storage) |  | 1 |  |
-| `ShadingElement8EndBlue` | Blue 2 (element storage) |  | 1 |  |
-| `ShadingElement8EndAlpha` | Alpha 2 (element storage) |  | 1 |  |
-| `ShadingElement1Letters` | Letters 1 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingElement2Letters` | Letters 2 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingElement3Letters` | Letters 3 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingElement4Letters` | Letters 4 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingElement5Letters` | Letters 5 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingElement6Letters` | Letters 6 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingElement7Letters` | Letters 7 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `ShadingElement8Letters` | Letters 8 (element storage) |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| Name | Goes in | Label | Section | Default | Range or menu (number: ID) |
+|---|---|---|---|---|---|
+| `ShadingActiveElement` | node | Element |  | 0 (element_1) | 0 element_1, 1 element_2, 2 element_3, 3 element_4, 4 element_5, 5 element_6, 6 element_7, 7 element_8 |
+| `ShadingProxyEnable` | node | Enabled |  | 1 |  |
+| `ShadingProxyLetters` | node | Letters |  | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `ShadingProxyAppearance` | node | Appearance |  | 0 | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
+| `ShadingProxyOpacity` | node | Opacity |  | 1 |  |
+| `ShadingProxyThickness` | node | Thickness |  | 0.02 |  |
+| `ShadingProxyJoinStyle` | node | Join Style |  | 1 | 0 Sharp, 1 Round, 2 Bevel |
+| `ShadingProxyLineStyle` | node | Line Style |  | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
+| `ShadingProxyOffset` | node | Offset |  | { 0, 0 } |  |
+| `ShadingProxySoftnessX` | node | Softness X |  | 0 |  |
+| `ShadingProxySoftnessY` | node | Softness Y |  | 0 |  |
+| `ShadingProxyBorderLevel` | node | Border |  | 0 | 0 Letter, 1 Word, 2 Line |
+| `ShadingProxyBorderExtendX` | node | Extend X |  | 0 |  |
+| `ShadingProxyBorderExtendY` | node | Extend Y |  | 0 |  |
+| `ShadingProxyBorderRound` | node | Round |  | 0 |  |
+| `ShadingProxyColorMode` | node | Fill |  | 0 | 0 Solid, 1 Gradient |
+| `ShadingProxyGradient` | node | Gradient |  | None |  |
+| `ShadingProxyGradientAngle` | node | Angle |  | 0 |  |
+| `ShadingProxyMappingSize` | node | Scale |  | 1.5 |  |
+| `ShadingProxyMappingAspect` | node | Aspect |  | 1 |  |
+| `ShadingProxyMappingLevel` | node | Span |  | 0 | 0 Letter, 1 Word, 2 Line, 3 Text |
+| `ShadingProxyGradientStart` | node | Gradient Start |  | { 0.25, 0.5 } |  |
+| `ShadingProxyGradientEnd` | node | Gradient End |  | { 0.75, 0.5 } |  |
+| `ShadingProxyRedRed` | node | Color (Red) |  | 1 |  |
+| `ShadingProxyRedGreen` | node | Color (Green) |  | 1 |  |
+| `ShadingProxyRedBlue` | node | Color (Blue) |  | 1 |  |
+| `ShadingProxyRedAlpha` | node | Color (Alpha) |  | 1 |  |
+| `ShadingProxyEndRedRed` | node | Color 2 (Red) |  | 1 |  |
+| `ShadingProxyEndRedGreen` | node | Color 2 (Green) |  | 1 |  |
+| `ShadingProxyEndRedBlue` | node | Color 2 (Blue) |  | 1 |  |
+| `ShadingProxyEndRedAlpha` | node | Color 2 (Alpha) |  | 1 |  |
 
 ### In page
 
-| Node input | Label | Section | Default | Range or menu (number: ID) |
-|---|---|---|---|---|
-| `InFollower` | Follower (Legacy Hidden) |  | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `InDelay` | Follower Delay (Legacy Hidden) |  | 0 |  |
-| `InAnimationStart` | Animation Start |  | 0 |  to 100000.0 |
-| `InDirection` | Direction |  | 0 (reading) | 0 reading, 1 ltr, 2 rtl |
-| `InSyncEnable` | Sync to Speech |  | 0 |  |
-| `InSyncWords` | Words Shown |  | 0 | 0.0 to  |
-| `InStopEnable` | Stop at Frame |  | 0 |  |
-| `InStopFrame` | Stop Frame |  | 10 |  to 100000.0 |
-| `InStartAt` | Start At |  | 0 |  to 100000.0 |
-| `InopacityEnable` | Opacity | Opacity | 0 |  |
-| `InopacityFollower` | Animate | Opacity | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `InopacityAnimationStart` | Start Frame | Opacity | 0 |  to 100000.0 |
-| `InopacityAnimationEnd` | End Frame | Opacity | 30 |  to 100000.0 |
-| `InopacityLength` | Duration (Legacy) | Opacity | 20 | 1.0 to  |
-| `InopacityAnimationSpeed` | Speed (Legacy) | Opacity | 1 | 0.01 to 100.0 |
-| `InopacityDuration` | Stagger Frames (Legacy) | Opacity | 1 | 0.0 to  |
-| `InopacityStagger` | Stagger % | Opacity | 10 | 0.0 to  |
-| `InopacityStartValue` | Start Value | Opacity | 0 |  |
-| `InopacityEndValue` | End Value | Opacity | 1 |  |
-| `InopacityCurveMode` | Curve | Opacity | 0 (preset) | 0 preset, 1 custom |
-| `InopacityCurvePreset` | Ease | Opacity | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `InopacityCurvePresetCurve` | Custom Curve | Opacity | "0.65 0 0.35 1" |  |
-| `InopacityCurvePresetID` | InopacityCurvePresetID | Opacity | "" |  |
-| `InopacityCurveResetLatch` | InopacityCurveResetLatch | Opacity | 0 |  |
-| `InblurEnable` | Blur | Blur | 0 |  |
-| `InblurFollower` | Animate | Blur | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `InblurAnimationStart` | Start Frame | Blur | 0 |  to 100000.0 |
-| `InblurAnimationEnd` | End Frame | Blur | 30 |  to 100000.0 |
-| `InblurLength` | Duration (Legacy) | Blur | 20 | 1.0 to  |
-| `InblurAnimationSpeed` | Speed (Legacy) | Blur | 1 | 0.01 to 100.0 |
-| `InblurDuration` | Stagger Frames (Legacy) | Blur | 1 | 0.0 to  |
-| `InblurStagger` | Stagger % | Blur | 10 | 0.0 to  |
-| `InblurStartValue` | Start Value | Blur | 0.1 |  |
-| `InblurEndValue` | End Value | Blur | 0 |  |
-| `InblurCurveMode` | Curve | Blur | 0 (preset) | 0 preset, 1 custom |
-| `InblurCurvePreset` | Ease | Blur | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `InblurCurvePresetCurve` | Custom Curve | Blur | "0.65 0 0.35 1" |  |
-| `InblurCurvePresetID` | InblurCurvePresetID | Blur | "" |  |
-| `InblurCurveResetLatch` | InblurCurveResetLatch | Blur | 0 |  |
-| `IncenterEnable` | Position | Position | 0 |  |
-| `IncenterFollower` | Animate | Position | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `IncenterAnimationStart` | Start Frame | Position | 0 |  to 100000.0 |
-| `IncenterAnimationEnd` | End Frame | Position | 30 |  to 100000.0 |
-| `IncenterLength` | Duration (Legacy) | Position | 20 | 1.0 to  |
-| `IncenterAnimationSpeed` | Speed (Legacy) | Position | 1 | 0.01 to 100.0 |
-| `IncenterDuration` | Stagger Frames (Legacy) | Position | 1 | 0.0 to  |
-| `IncenterStagger` | Stagger % | Position | 10 | 0.0 to  |
-| `IncenterStartValue` | Start Value | Position | { 0.0, 0.0 } |  |
-| `IncenterEndValue` | End Value | Position | { 0.0, 0.0 } |  |
-| `IncenterCurveMode` | Curve | Position | 0 (preset) | 0 preset, 1 custom |
-| `IncenterCurvePreset` | Ease | Position | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `IncenterCurvePresetCurve` | Custom Curve | Position | "0.65 0 0.35 1" |  |
-| `IncenterCurvePresetID` | IncenterCurvePresetID | Position | "" |  |
-| `IncenterCurveResetLatch` | IncenterCurveResetLatch | Position | 0 |  |
-| `InsizeEnable` | Size | Size | 0 |  |
-| `InsizeFollower` | Animate | Size | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `InsizeAnimationStart` | Start Frame | Size | 0 |  to 100000.0 |
-| `InsizeAnimationEnd` | End Frame | Size | 30 |  to 100000.0 |
-| `InsizeLength` | Duration (Legacy) | Size | 20 | 1.0 to  |
-| `InsizeAnimationSpeed` | Speed (Legacy) | Size | 1 | 0.01 to 100.0 |
-| `InsizeDuration` | Stagger Frames (Legacy) | Size | 1 | 0.0 to  |
-| `InsizeStagger` | Stagger % | Size | 10 | 0.0 to  |
-| `InsizeStartValue` | Start Value | Size | 0 |  |
-| `InsizeEndValue` | End Value | Size | 1 |  |
-| `InsizeCurveMode` | Curve | Size | 0 (preset) | 0 preset, 1 custom |
-| `InsizeCurvePreset` | Ease | Size | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `InsizeCurvePresetCurve` | Custom Curve | Size | "0.65 0 0.35 1" |  |
-| `InsizeCurvePresetID` | InsizeCurvePresetID | Size | "" |  |
-| `InsizeCurveResetLatch` | InsizeCurveResetLatch | Size | 0 |  |
-| `IntrackingEnable` | Tracking | Tracking | 0 |  |
-| `IntrackingFollower` | Animate | Tracking | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `IntrackingAnimationStart` | Start Frame | Tracking | 0 |  to 100000.0 |
-| `IntrackingAnimationEnd` | End Frame | Tracking | 30 |  to 100000.0 |
-| `IntrackingLength` | Duration (Legacy) | Tracking | 20 | 1.0 to  |
-| `IntrackingAnimationSpeed` | Speed (Legacy) | Tracking | 1 | 0.01 to 100.0 |
-| `IntrackingDuration` | Stagger Frames (Legacy) | Tracking | 1 | 0.0 to  |
-| `IntrackingStagger` | Stagger % | Tracking | 10 | 0.0 to  |
-| `IntrackingStartValue` | Start Value | Tracking | 0 |  |
-| `IntrackingEndValue` | End Value | Tracking | 0 |  |
-| `IntrackingPivot` | Pivot | Tracking | 1 (center) | 0 left, 1 center, 2 right |
-| `IntrackingCurveMode` | Curve | Tracking | 0 (preset) | 0 preset, 1 custom |
-| `IntrackingCurvePreset` | Ease | Tracking | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `IntrackingCurvePresetCurve` | Custom Curve | Tracking | "0.65 0 0.35 1" |  |
-| `IntrackingCurvePresetID` | IntrackingCurvePresetID | Tracking | "" |  |
-| `IntrackingCurveResetLatch` | IntrackingCurveResetLatch | Tracking | 0 |  |
-| `InrotationEnable` | Rotation | Rotation | 0 |  |
-| `InrotationFollower` | Animate | Rotation | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `InrotationAnimationStart` | Start Frame | Rotation | 0 |  to 100000.0 |
-| `InrotationAnimationEnd` | End Frame | Rotation | 30 |  to 100000.0 |
-| `InrotationLength` | Duration (Legacy) | Rotation | 20 | 1.0 to  |
-| `InrotationAnimationSpeed` | Speed (Legacy) | Rotation | 1 | 0.01 to 100.0 |
-| `InrotationDuration` | Stagger Frames (Legacy) | Rotation | 1 | 0.0 to  |
-| `InrotationStagger` | Stagger % | Rotation | 10 | 0.0 to  |
-| `InrotationStartX` | Start X | Rotation | 0 |  |
-| `InrotationStartY` | Start Y | Rotation | 0 |  |
-| `InrotationStartValue` | Start Z | Rotation | 0 |  |
-| `InrotationEndX` | End X | Rotation | 0 |  |
-| `InrotationEndY` | End Y | Rotation | 0 |  |
-| `InrotationEndValue` | End Z | Rotation | 0 |  |
-| `InrotationCurveMode` | Curve | Rotation | 0 (preset) | 0 preset, 1 custom |
-| `InrotationCurvePreset` | Ease | Rotation | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `InrotationCurvePresetCurve` | Custom Curve | Rotation | "0.65 0 0.35 1" |  |
-| `InrotationCurvePresetID` | InrotationCurvePresetID | Rotation | "" |  |
-| `InrotationCurveResetLatch` | InrotationCurveResetLatch | Rotation | 0 |  |
-| `InexplosionEnable` | Explosion | Explosion | 0 |  |
-| `InexplosionFollower` | Animate | Explosion | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `InexplosionAnimationStart` | Start Frame | Explosion | 0 |  to 100000.0 |
-| `InexplosionAnimationEnd` | End Frame | Explosion | 30 |  to 100000.0 |
-| `InexplosionLength` | Duration (Legacy) | Explosion | 20 | 1.0 to  |
-| `InexplosionAnimationSpeed` | Speed (Legacy) | Explosion | 1 | 0.01 to 100.0 |
-| `InexplosionDuration` | Stagger Frames (Legacy) | Explosion | 1 | 0.0 to  |
-| `InexplosionStagger` | Stagger % | Explosion | 10 | 0.0 to  |
-| `InexplosionStartValue` | Start Value | Explosion | 0 |  |
-| `InexplosionEndValue` | End Value | Explosion | 1 |  |
-| `InexplosionDamping` | Damping | Explosion | 2 |  |
-| `InexplosionSpeed` | Variance | Explosion | 0.35 |  |
-| `InexplosionRotationX` | Spin X | Explosion | 180 |  |
-| `InexplosionRotationY` | Spin Y | Explosion | 180 |  |
-| `InexplosionRotation` | Spin Z | Explosion | 240 |  |
-| `InexplosionOffset` | Pre-Roll | Explosion | 0 |  |
-| `InexplosionReverse` | Reverse | Explosion | 0 |  |
-| `InexplosionCurveMode` | Curve | Explosion | 0 (preset) | 0 preset, 1 custom |
-| `InexplosionCurvePreset` | Ease | Explosion | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `InexplosionCurvePresetCurve` | Custom Curve | Explosion | "0.65 0 0.35 1" |  |
-| `InexplosionCurvePresetID` | InexplosionCurvePresetID | Explosion | "" |  |
-| `InexplosionCurveResetLatch` | InexplosionCurveResetLatch | Explosion | 0 |  |
-| `InAnimOffset` | Animation Offset |  | 0 |  |
-| `InopacityAnimOffset` | Animation Offset | Opacity | 0 |  |
-| `InblurAnimOffset` | Animation Offset | Blur | 0 |  |
-| `IncenterAnimOffset` | Animation Offset | Position | 0 |  |
-| `InsizeAnimOffset` | Animation Offset | Size | 0 |  |
-| `IntrackingAnimOffset` | Animation Offset | Tracking | 0 |  |
-| `InrotationAnimOffset` | Animation Offset | Rotation | 0 |  |
-| `InexplosionAnimOffset` | Animation Offset | Explosion | 0 |  |
-| `Ov1On` | On | Overlap 1 | 0 |  |
-| `Ov1Prop` | Property | Overlap 1 | 0 | 0 Size, 1 Position, 2 Rotation, 3 Opacity, 4 Blur, 5 Tracking |
-| `Ov1Animate` | Animate | Overlap 1 | 0 | 0 Letters, 1 Words, 2 Lines |
-| `Ov1Start` | Start Frame | Overlap 1 | 0 |  |
-| `Ov1End` | End Frame | Overlap 1 | 15 |  |
-| `Ov1Stagger` | Stagger | Overlap 1 | 0 |  |
-| `Ov1Ease` | Ease | Overlap 1 | 6 (in_out_cubic) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `Ov1EaseCurve` | Custom Curve | Overlap 1 | "0.65 0 0.35 1" |  |
-| `Ov1SizeFrom` | Size From | Overlap 1 | 1 |  |
-| `Ov1SizeTo` | Size To | Overlap 1 | 1 |  |
-| `Ov1PositionFrom` | Position From | Overlap 1 | { 0.0, 0.0 } |  |
-| `Ov1PositionTo` | Position To | Overlap 1 | { 0.0, 0.0 } |  |
-| `Ov1RotationXFrom` | Rotation X From | Overlap 1 | 0 |  |
-| `Ov1RotationXTo` | Rotation X To | Overlap 1 | 0 |  |
-| `Ov1RotationYFrom` | Rotation Y From | Overlap 1 | 0 |  |
-| `Ov1RotationYTo` | Rotation Y To | Overlap 1 | 0 |  |
-| `Ov1RotationFrom` | Rotation Z From | Overlap 1 | 0 |  |
-| `Ov1RotationTo` | Rotation Z To | Overlap 1 | 0 |  |
-| `Ov1OpacityFrom` | Opacity From | Overlap 1 | 1 |  |
-| `Ov1OpacityTo` | Opacity To | Overlap 1 | 1 |  |
-| `Ov1BlurFrom` | Blur From | Overlap 1 | 0 |  |
-| `Ov1BlurTo` | Blur To | Overlap 1 | 0 |  |
-| `Ov1TrackingFrom` | Tracking From | Overlap 1 | 0 |  |
-| `Ov1TrackingTo` | Tracking To | Overlap 1 | 0 |  |
-| `Ov1Offset` | Animation Offset | Overlap 1 | 0 |  |
-| `Ov2On` | On | Overlap 2 | 0 |  |
-| `Ov2Prop` | Property | Overlap 2 | 0 | 0 Size, 1 Position, 2 Rotation, 3 Opacity, 4 Blur, 5 Tracking |
-| `Ov2Animate` | Animate | Overlap 2 | 0 | 0 Letters, 1 Words, 2 Lines |
-| `Ov2Start` | Start Frame | Overlap 2 | 0 |  |
-| `Ov2End` | End Frame | Overlap 2 | 15 |  |
-| `Ov2Stagger` | Stagger | Overlap 2 | 0 |  |
-| `Ov2Ease` | Ease | Overlap 2 | 6 (in_out_cubic) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `Ov2EaseCurve` | Custom Curve | Overlap 2 | "0.65 0 0.35 1" |  |
-| `Ov2SizeFrom` | Size From | Overlap 2 | 1 |  |
-| `Ov2SizeTo` | Size To | Overlap 2 | 1 |  |
-| `Ov2PositionFrom` | Position From | Overlap 2 | { 0.0, 0.0 } |  |
-| `Ov2PositionTo` | Position To | Overlap 2 | { 0.0, 0.0 } |  |
-| `Ov2RotationXFrom` | Rotation X From | Overlap 2 | 0 |  |
-| `Ov2RotationXTo` | Rotation X To | Overlap 2 | 0 |  |
-| `Ov2RotationYFrom` | Rotation Y From | Overlap 2 | 0 |  |
-| `Ov2RotationYTo` | Rotation Y To | Overlap 2 | 0 |  |
-| `Ov2RotationFrom` | Rotation Z From | Overlap 2 | 0 |  |
-| `Ov2RotationTo` | Rotation Z To | Overlap 2 | 0 |  |
-| `Ov2OpacityFrom` | Opacity From | Overlap 2 | 1 |  |
-| `Ov2OpacityTo` | Opacity To | Overlap 2 | 1 |  |
-| `Ov2BlurFrom` | Blur From | Overlap 2 | 0 |  |
-| `Ov2BlurTo` | Blur To | Overlap 2 | 0 |  |
-| `Ov2TrackingFrom` | Tracking From | Overlap 2 | 0 |  |
-| `Ov2TrackingTo` | Tracking To | Overlap 2 | 0 |  |
-| `Ov2Offset` | Animation Offset | Overlap 2 | 0 |  |
-| `Ov3On` | On | Overlap 3 | 0 |  |
-| `Ov3Prop` | Property | Overlap 3 | 0 | 0 Size, 1 Position, 2 Rotation, 3 Opacity, 4 Blur, 5 Tracking |
-| `Ov3Animate` | Animate | Overlap 3 | 0 | 0 Letters, 1 Words, 2 Lines |
-| `Ov3Start` | Start Frame | Overlap 3 | 0 |  |
-| `Ov3End` | End Frame | Overlap 3 | 15 |  |
-| `Ov3Stagger` | Stagger | Overlap 3 | 0 |  |
-| `Ov3Ease` | Ease | Overlap 3 | 6 (in_out_cubic) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `Ov3EaseCurve` | Custom Curve | Overlap 3 | "0.65 0 0.35 1" |  |
-| `Ov3SizeFrom` | Size From | Overlap 3 | 1 |  |
-| `Ov3SizeTo` | Size To | Overlap 3 | 1 |  |
-| `Ov3PositionFrom` | Position From | Overlap 3 | { 0.0, 0.0 } |  |
-| `Ov3PositionTo` | Position To | Overlap 3 | { 0.0, 0.0 } |  |
-| `Ov3RotationXFrom` | Rotation X From | Overlap 3 | 0 |  |
-| `Ov3RotationXTo` | Rotation X To | Overlap 3 | 0 |  |
-| `Ov3RotationYFrom` | Rotation Y From | Overlap 3 | 0 |  |
-| `Ov3RotationYTo` | Rotation Y To | Overlap 3 | 0 |  |
-| `Ov3RotationFrom` | Rotation Z From | Overlap 3 | 0 |  |
-| `Ov3RotationTo` | Rotation Z To | Overlap 3 | 0 |  |
-| `Ov3OpacityFrom` | Opacity From | Overlap 3 | 1 |  |
-| `Ov3OpacityTo` | Opacity To | Overlap 3 | 1 |  |
-| `Ov3BlurFrom` | Blur From | Overlap 3 | 0 |  |
-| `Ov3BlurTo` | Blur To | Overlap 3 | 0 |  |
-| `Ov3TrackingFrom` | Tracking From | Overlap 3 | 0 |  |
-| `Ov3TrackingTo` | Tracking To | Overlap 3 | 0 |  |
-| `Ov3Offset` | Animation Offset | Overlap 3 | 0 |  |
-| `Ov4On` | On | Overlap 4 | 0 |  |
-| `Ov4Prop` | Property | Overlap 4 | 0 | 0 Size, 1 Position, 2 Rotation, 3 Opacity, 4 Blur, 5 Tracking |
-| `Ov4Animate` | Animate | Overlap 4 | 0 | 0 Letters, 1 Words, 2 Lines |
-| `Ov4Start` | Start Frame | Overlap 4 | 0 |  |
-| `Ov4End` | End Frame | Overlap 4 | 15 |  |
-| `Ov4Stagger` | Stagger | Overlap 4 | 0 |  |
-| `Ov4Ease` | Ease | Overlap 4 | 6 (in_out_cubic) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `Ov4EaseCurve` | Custom Curve | Overlap 4 | "0.65 0 0.35 1" |  |
-| `Ov4SizeFrom` | Size From | Overlap 4 | 1 |  |
-| `Ov4SizeTo` | Size To | Overlap 4 | 1 |  |
-| `Ov4PositionFrom` | Position From | Overlap 4 | { 0.0, 0.0 } |  |
-| `Ov4PositionTo` | Position To | Overlap 4 | { 0.0, 0.0 } |  |
-| `Ov4RotationXFrom` | Rotation X From | Overlap 4 | 0 |  |
-| `Ov4RotationXTo` | Rotation X To | Overlap 4 | 0 |  |
-| `Ov4RotationYFrom` | Rotation Y From | Overlap 4 | 0 |  |
-| `Ov4RotationYTo` | Rotation Y To | Overlap 4 | 0 |  |
-| `Ov4RotationFrom` | Rotation Z From | Overlap 4 | 0 |  |
-| `Ov4RotationTo` | Rotation Z To | Overlap 4 | 0 |  |
-| `Ov4OpacityFrom` | Opacity From | Overlap 4 | 1 |  |
-| `Ov4OpacityTo` | Opacity To | Overlap 4 | 1 |  |
-| `Ov4BlurFrom` | Blur From | Overlap 4 | 0 |  |
-| `Ov4BlurTo` | Blur To | Overlap 4 | 0 |  |
-| `Ov4TrackingFrom` | Tracking From | Overlap 4 | 0 |  |
-| `Ov4TrackingTo` | Tracking To | Overlap 4 | 0 |  |
-| `Ov4Offset` | Animation Offset | Overlap 4 | 0 |  |
+| Name | Goes in | Label | Section | Default | Range or menu (number: ID) |
+|---|---|---|---|---|---|
+| `InFollower` | store | Follower (Legacy Hidden) |  | 0 (letters) | 0 letters, 1 words, 2 lines |
+| `InDelay` | store | Follower Delay (Legacy Hidden) |  | 0 |  |
+| `InAnimationStart` | store | Animation Start |  | 0 | up to 100000 |
+| `InDirection` | node | Direction |  | 0 (reading) | 0 reading, 1 ltr, 2 rtl |
+| `InSyncEnable` | node | Sync to Speech |  | 0 |  |
+| `InSyncWords` | node | Words Shown |  | 0 | from 0 |
+| `InStopEnable` | node | Stop at Frame |  | 0 |  |
+| `InStopFrame` | node | Stop Frame |  | 10 | up to 100000 |
+| `InStartAt` | node | Start At |  | 0 | up to 100000 |
+| `InAnimOffset` | node | Animation Offset |  | 0 |  |
 
 ### Out page
 
-| Node input | Label | Section | Default | Range or menu (number: ID) |
-|---|---|---|---|---|
-| `OutFollower` | Follower (Legacy Hidden) |  | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OutDelay` | Follower Delay (Legacy Hidden) |  | 0 |  |
-| `OutStartMode` | Align (Legacy) |  | 0 (before_end) | 0 before_end, 1 frame_number |
-| `OutAnimationStart` | Animation Start |  | 0 |  to 100000.0 |
-| `OutDirection` | Direction |  | 0 (reading) | 0 reading, 1 ltr, 2 rtl |
-| `OutStopEnable` | Stop at Frame |  | 0 |  |
-| `OutStopFrame` | Stop Frame |  | 10 |  to 100000.0 |
-| `OutAlignEnd` | Align to End |  | 0 |  |
-| `OutEndAt` | End At |  | 0 |  to 100000.0 |
-| `OutBeforeEnd` | Before End |  | 0 |  to 100000.0 |
-| `OutopacityEnable` | Opacity | Opacity | 0 |  |
-| `OutopacityFollower` | Animate | Opacity | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OutopacityAnimationStart` | Start Frame | Opacity | 100 |  to 100000.0 |
-| `OutopacityAnimationEnd` | End Frame | Opacity | 130 |  to 100000.0 |
-| `OutopacityBeforeEnd` | Before End (Legacy) | Opacity | 0 | 0.0 to  |
-| `OutopacityLength` | Duration (Legacy) | Opacity | 20 | 1.0 to  |
-| `OutopacityAnimationSpeed` | Speed (Legacy) | Opacity | 1 | 0.01 to 100.0 |
-| `OutopacityDuration` | Stagger Frames (Legacy) | Opacity | 1 | 0.0 to  |
-| `OutopacityStagger` | Stagger % | Opacity | 10 | 0.0 to  |
-| `OutopacityEndValue` | End Value | Opacity | 0 |  |
-| `OutopacityCurveMode` | Curve | Opacity | 0 (preset) | 0 preset, 1 custom |
-| `OutopacityCurvePreset` | Ease | Opacity | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `OutopacityCurvePresetCurve` | Custom Curve | Opacity | "0.65 0 0.35 1" |  |
-| `OutopacityCurvePresetID` | OutopacityCurvePresetID | Opacity | "" |  |
-| `OutopacityCurveResetLatch` | OutopacityCurveResetLatch | Opacity | 0 |  |
-| `OutblurEnable` | Blur | Blur | 0 |  |
-| `OutblurFollower` | Animate | Blur | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OutblurAnimationStart` | Start Frame | Blur | 100 |  to 100000.0 |
-| `OutblurAnimationEnd` | End Frame | Blur | 130 |  to 100000.0 |
-| `OutblurBeforeEnd` | Before End (Legacy) | Blur | 0 | 0.0 to  |
-| `OutblurLength` | Duration (Legacy) | Blur | 20 | 1.0 to  |
-| `OutblurAnimationSpeed` | Speed (Legacy) | Blur | 1 | 0.01 to 100.0 |
-| `OutblurDuration` | Stagger Frames (Legacy) | Blur | 1 | 0.0 to  |
-| `OutblurStagger` | Stagger % | Blur | 10 | 0.0 to  |
-| `OutblurEndValue` | End Value | Blur | 0.1 |  |
-| `OutblurCurveMode` | Curve | Blur | 0 (preset) | 0 preset, 1 custom |
-| `OutblurCurvePreset` | Ease | Blur | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `OutblurCurvePresetCurve` | Custom Curve | Blur | "0.65 0 0.35 1" |  |
-| `OutblurCurvePresetID` | OutblurCurvePresetID | Blur | "" |  |
-| `OutblurCurveResetLatch` | OutblurCurveResetLatch | Blur | 0 |  |
-| `OutcenterEnable` | Position | Position | 0 |  |
-| `OutcenterFollower` | Animate | Position | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OutcenterAnimationStart` | Start Frame | Position | 100 |  to 100000.0 |
-| `OutcenterAnimationEnd` | End Frame | Position | 130 |  to 100000.0 |
-| `OutcenterBeforeEnd` | Before End (Legacy) | Position | 0 | 0.0 to  |
-| `OutcenterLength` | Duration (Legacy) | Position | 20 | 1.0 to  |
-| `OutcenterAnimationSpeed` | Speed (Legacy) | Position | 1 | 0.01 to 100.0 |
-| `OutcenterDuration` | Stagger Frames (Legacy) | Position | 1 | 0.0 to  |
-| `OutcenterStagger` | Stagger % | Position | 10 | 0.0 to  |
-| `OutcenterEndValue` | End Value | Position | { 0.0, 0.0 } |  |
-| `OutcenterCurveMode` | Curve | Position | 0 (preset) | 0 preset, 1 custom |
-| `OutcenterCurvePreset` | Ease | Position | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `OutcenterCurvePresetCurve` | Custom Curve | Position | "0.65 0 0.35 1" |  |
-| `OutcenterCurvePresetID` | OutcenterCurvePresetID | Position | "" |  |
-| `OutcenterCurveResetLatch` | OutcenterCurveResetLatch | Position | 0 |  |
-| `OutsizeEnable` | Size | Size | 0 |  |
-| `OutsizeFollower` | Animate | Size | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OutsizeAnimationStart` | Start Frame | Size | 100 |  to 100000.0 |
-| `OutsizeAnimationEnd` | End Frame | Size | 130 |  to 100000.0 |
-| `OutsizeBeforeEnd` | Before End (Legacy) | Size | 0 | 0.0 to  |
-| `OutsizeLength` | Duration (Legacy) | Size | 20 | 1.0 to  |
-| `OutsizeAnimationSpeed` | Speed (Legacy) | Size | 1 | 0.01 to 100.0 |
-| `OutsizeDuration` | Stagger Frames (Legacy) | Size | 1 | 0.0 to  |
-| `OutsizeStagger` | Stagger % | Size | 10 | 0.0 to  |
-| `OutsizeEndValue` | End Value | Size | 0 |  |
-| `OutsizeCurveMode` | Curve | Size | 0 (preset) | 0 preset, 1 custom |
-| `OutsizeCurvePreset` | Ease | Size | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `OutsizeCurvePresetCurve` | Custom Curve | Size | "0.65 0 0.35 1" |  |
-| `OutsizeCurvePresetID` | OutsizeCurvePresetID | Size | "" |  |
-| `OutsizeCurveResetLatch` | OutsizeCurveResetLatch | Size | 0 |  |
-| `OuttrackingEnable` | Tracking | Tracking | 0 |  |
-| `OuttrackingFollower` | Animate | Tracking | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OuttrackingAnimationStart` | Start Frame | Tracking | 100 |  to 100000.0 |
-| `OuttrackingAnimationEnd` | End Frame | Tracking | 130 |  to 100000.0 |
-| `OuttrackingBeforeEnd` | Before End (Legacy) | Tracking | 0 | 0.0 to  |
-| `OuttrackingLength` | Duration (Legacy) | Tracking | 20 | 1.0 to  |
-| `OuttrackingAnimationSpeed` | Speed (Legacy) | Tracking | 1 | 0.01 to 100.0 |
-| `OuttrackingDuration` | Stagger Frames (Legacy) | Tracking | 1 | 0.0 to  |
-| `OuttrackingStagger` | Stagger % | Tracking | 10 | 0.0 to  |
-| `OuttrackingEndValue` | End Value | Tracking | 0 |  |
-| `OuttrackingPivot` | Pivot | Tracking | 1 (center) | 0 left, 1 center, 2 right |
-| `OuttrackingCurveMode` | Curve | Tracking | 0 (preset) | 0 preset, 1 custom |
-| `OuttrackingCurvePreset` | Ease | Tracking | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `OuttrackingCurvePresetCurve` | Custom Curve | Tracking | "0.65 0 0.35 1" |  |
-| `OuttrackingCurvePresetID` | OuttrackingCurvePresetID | Tracking | "" |  |
-| `OuttrackingCurveResetLatch` | OuttrackingCurveResetLatch | Tracking | 0 |  |
-| `OutrotationEnable` | Rotation | Rotation | 0 |  |
-| `OutrotationFollower` | Animate | Rotation | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OutrotationAnimationStart` | Start Frame | Rotation | 100 |  to 100000.0 |
-| `OutrotationAnimationEnd` | End Frame | Rotation | 130 |  to 100000.0 |
-| `OutrotationBeforeEnd` | Before End (Legacy) | Rotation | 0 | 0.0 to  |
-| `OutrotationLength` | Duration (Legacy) | Rotation | 20 | 1.0 to  |
-| `OutrotationAnimationSpeed` | Speed (Legacy) | Rotation | 1 | 0.01 to 100.0 |
-| `OutrotationDuration` | Stagger Frames (Legacy) | Rotation | 1 | 0.0 to  |
-| `OutrotationStagger` | Stagger % | Rotation | 10 | 0.0 to  |
-| `OutrotationEndX` | End X | Rotation | 0 |  |
-| `OutrotationEndY` | End Y | Rotation | 0 |  |
-| `OutrotationEndValue` | End Z | Rotation | 0 |  |
-| `OutrotationCurveMode` | Curve | Rotation | 0 (preset) | 0 preset, 1 custom |
-| `OutrotationCurvePreset` | Ease | Rotation | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `OutrotationCurvePresetCurve` | Custom Curve | Rotation | "0.65 0 0.35 1" |  |
-| `OutrotationCurvePresetID` | OutrotationCurvePresetID | Rotation | "" |  |
-| `OutrotationCurveResetLatch` | OutrotationCurveResetLatch | Rotation | 0 |  |
-| `OutexplosionEnable` | Explosion | Explosion | 0 |  |
-| `OutexplosionFollower` | Animate | Explosion | 0 (letters) | 0 letters, 1 words, 2 lines |
-| `OutexplosionAnimationStart` | Start Frame | Explosion | 100 |  to 100000.0 |
-| `OutexplosionAnimationEnd` | End Frame | Explosion | 130 |  to 100000.0 |
-| `OutexplosionBeforeEnd` | Before End (Legacy) | Explosion | 0 | 0.0 to  |
-| `OutexplosionLength` | Duration (Legacy) | Explosion | 20 | 1.0 to  |
-| `OutexplosionAnimationSpeed` | Speed (Legacy) | Explosion | 1 | 0.01 to 100.0 |
-| `OutexplosionDuration` | Stagger Frames (Legacy) | Explosion | 1 | 0.0 to  |
-| `OutexplosionStagger` | Stagger % | Explosion | 10 | 0.0 to  |
-| `OutexplosionEndValue` | End Value | Explosion | 1 |  |
-| `OutexplosionDamping` | Damping | Explosion | 2 |  |
-| `OutexplosionSpeed` | Variance | Explosion | 0.35 |  |
-| `OutexplosionRotationX` | Spin X | Explosion | 180 |  |
-| `OutexplosionRotationY` | Spin Y | Explosion | 180 |  |
-| `OutexplosionRotation` | Spin Z | Explosion | 240 |  |
-| `OutexplosionOffset` | Pre-Roll | Explosion | 0 |  |
-| `OutexplosionReverse` | Reverse | Explosion | 0 |  |
-| `OutexplosionCurveMode` | Curve | Explosion | 0 (preset) | 0 preset, 1 custom |
-| `OutexplosionCurvePreset` | Ease | Explosion | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
-| `OutexplosionCurvePresetCurve` | Custom Curve | Explosion | "0.65 0 0.35 1" |  |
-| `OutexplosionCurvePresetID` | OutexplosionCurvePresetID | Explosion | "" |  |
-| `OutexplosionCurveResetLatch` | OutexplosionCurveResetLatch | Explosion | 0 |  |
-| `OutAnimOffset` | Animation Offset |  | 0 |  |
-| `OutopacityAnimOffset` | Animation Offset | Opacity | 0 |  |
-| `OutblurAnimOffset` | Animation Offset | Blur | 0 |  |
-| `OutcenterAnimOffset` | Animation Offset | Position | 0 |  |
-| `OutsizeAnimOffset` | Animation Offset | Size | 0 |  |
-| `OuttrackingAnimOffset` | Animation Offset | Tracking | 0 |  |
-| `OutrotationAnimOffset` | Animation Offset | Rotation | 0 |  |
-| `OutexplosionAnimOffset` | Animation Offset | Explosion | 0 |  |
+| Name | Goes in | Label | Section | Default | Range or menu (number: ID) |
+|---|---|---|---|---|---|
+| `OutFollower` | store | Follower (Legacy Hidden) |  | 0 (letters) | 0 letters, 1 words, 2 lines |
+| `OutDelay` | store | Follower Delay (Legacy Hidden) |  | 0 |  |
+| `OutStartMode` | store | Align (Legacy) |  | 0 (before_end) | 0 before_end, 1 frame_number |
+| `OutAnimationStart` | store | Animation Start |  | 0 | up to 100000 |
+| `OutDirection` | node | Direction |  | 0 (reading) | 0 reading, 1 ltr, 2 rtl |
+| `OutStopEnable` | node | Stop at Frame |  | 0 |  |
+| `OutStopFrame` | node | Stop Frame |  | 10 | up to 100000 |
+| `OutAlignEnd` | node | Align to End |  | 0 |  |
+| `OutEndAt` | node | End At |  | 0 | up to 100000 |
+| `OutBeforeEnd` | node | Before End |  | 0 | up to 100000 |
+| `OutAnimOffset` | node | Animation Offset |  | 0 |  |
 
 ### Motion Blur page
 
-| Node input | Label | Section | Default | Range or menu (number: ID) |
-|---|---|---|---|---|
-| `MotionBlurEnable` | Motion Blur |  | 0 |  |
-| `MotionBlurShutterAngle` | Shutter |  | 180 |  |
-| `MotionBlurSamples` | Quality |  | 2 | 1.0 to 10.0 |
-| `MotionBlurBias` | Bias |  | 0 |  |
-| `MotionBlurSampleSpread` | Spread |  | 1 | 0.0 to 1.0 |
+| Name | Goes in | Label | Section | Default | Range or menu (number: ID) |
+|---|---|---|---|---|---|
+| `MotionBlurEnable` | node | Motion Blur |  | 0 |  |
+| `MotionBlurShutterAngle` | node | Shutter |  | 180 |  |
+| `MotionBlurSamples` | node | Quality |  | 2 | 1 to 10 |
+| `MotionBlurBias` | node | Bias |  | 0 |  |
+| `MotionBlurSampleSpread` | node | Spread |  | 1 | 0 to 1 |
 
 ### Effects page
 
-| Node input | Label | Section | Default | Range or menu (number: ID) |
+| Name | Goes in | Label | Section | Default | Range or menu (number: ID) |
+|---|---|---|---|---|---|
+| `FxFloatOn` | node | Float | Float | 0 |  |
+| `FxFloatLetters` | store | Letters | Float | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxFloatPieces` | store | Float By | Float | 0 | 0 Letters, 1 Words, 2 Lines, 3 Whole Text |
+| `FxFloatStyle` | store | Float Style | Float | 0 | 0 Random, 1 Wave Left to Right, 2 Wave Right to Left, 3 Wave from the Middle, 4 Together |
+| `FxFloatAmount` | store | Float Amount | Float | 1 | from 0 |
+| `FxFloatRotation` | store | Float Rotation | Float | 1 | from 0 |
+| `FxFloatSpeed` | store | Float Speed | Float | 1 | from 0 |
+| `FxFloatX` | store | Float X | Float | 4 | from 0 |
+| `FxFloatY` | store | Float Y | Float | 9 | from 0 |
+| `FxFloatSize` | store | Float Size | Float | 2 | from 0 |
+| `FxFloatAngle` | store | Float Angle | Float | 3 | from 0 |
+| `FxFloatWave` | store | Wave Length | Float | 6 | from 0 |
+| `FxFloatPace` | store | Pace Variation | Float | 1 | from 0 |
+| `FxFloatRipple` | store | Ripple | Float | 0.35 | from 0 |
+| `FxFloatEaseIn` | store | Ease In (seconds) | Float | 0 | from 0 |
+| `FxFloatSeed` | store | Float Seed | Float | 0 | from 0 |
+| `FxShakeOn` | node | Shake | Shake | 0 |  |
+| `FxShakeLetters` | store | Letters | Shake | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxShakePieces` | store | Shake By | Shake | 3 | 0 Letters, 1 Words, 2 Lines, 3 Whole Text |
+| `FxShakeAmount` | store | Shake Amount | Shake | 6 | from 0 |
+| `FxShakeRotation` | store | Shake Rotation | Shake | 3 | from 0 |
+| `FxShakeSpeed` | store | Shake Speed | Shake | 12 | from 0 |
+| `FxShakeSmooth` | store | Smoothness | Shake | 0.5 | from 0 |
+| `FxShakeSeed` | store | Shake Seed | Shake | 0 | from 0 |
+| `FxDripOn` | node | Drip | Drip | 0 |  |
+| `FxDripLetters` | store | Letters | Drip | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxDripAmount` | store | Drips | Drip | 1 | from 0 |
+| `FxDripLength` | store | Drip Length | Drip | 80 | from 0 |
+| `FxDripWidth` | store | Drip Width | Drip | 1 | from 0 |
+| `FxDripVariation` | store | Length Variation | Drip | 0.6 | from 0 |
+| `FxDripSpeed` | store | Drip Speed | Drip | 1 | from 0 |
+| `FxDripStart` | store | Drip Start (seconds) | Drip | 0 | from 0 |
+| `FxDripDrops` | store | Drops | Drip | 1 | from 0 |
+| `FxDripSeed` | store | Drip Seed | Drip | 0 | from 0 |
+| `FxBevelOn` | node | Bevel | Bevel | 0 |  |
+| `FxBevelLetters` | store | Letters | Bevel | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxBevelStyle` | store | Bevel Style | Bevel | 0 | 0 Inner Bevel, 1 Outer Bevel, 2 Emboss, 3 Pillow Emboss |
+| `FxBevelTechnique` | store | Technique | Bevel | 0 | 0 Smooth, 1 Chisel Hard, 2 Chisel Soft |
+| `FxBevelDirection` | store | Direction | Bevel | 0 | 0 Raised, 1 Pressed In |
+| `FxBevelSize` | store | Bevel Size | Bevel | 6 | from 0 |
+| `FxBevelDepth` | store | Bevel Depth | Bevel | 100 | from 0 |
+| `FxBevelSoften` | store | Soften | Bevel | 0 | from 0 |
+| `FxBevelAngle` | store | Light Angle | Bevel | 120 |  |
+| `FxBevelAltitude` | store | Light Height | Bevel | 30 | from 0 |
+| `FxBevelHighlight` | store | Highlight Amount | Bevel | 0.75 | from 0 |
+| `FxBevelHighlightColor` | store | Highlight Color (red,green,blue) | Bevel | "1,1,1" |  |
+| `FxBevelShadow` | store | Shadow Amount | Bevel | 0.75 | from 0 |
+| `FxBevelShadowColor` | store | Shadow Color (red,green,blue) | Bevel | "0,0,0" |  |
+| `FxBevelGloss` | store | Gloss | Bevel | 0 | from 0 |
+| `FxGlowOn` | node | Glow | Glow | 0 |  |
+| `FxGlowLetters` | store | Letters | Glow | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxGlowAmount` | store | Glow Amount | Glow | 1 | from 0 |
+| `FxGlowSize` | store | Glow Size | Glow | 1 | from 0 |
+| `FxGlowTextColors` | store | Text's Colors | Glow | 1 |  |
+| `FxGlowColor` | store | Glow Color (red,green,blue) | Glow | "1,0.82,0.35" |  |
+| `FxFireOn` | node | Fire | Fire | 0 |  |
+| `FxFireLetters` | store | Letters | Fire | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxFireInside` | store | Inside the Letters | Fire | 0 |  |
+| `FxFireFlames` | store | Flames | Fire | 1 | from 0 |
+| `FxFireHeight` | store | Flame Height | Fire | 1 | from 0 |
+| `FxFireEmbers` | store | Embers | Fire | 1 | from 0 |
+| `FxFireSpeed` | store | Fire Speed | Fire | 1 | from 0 |
+| `FxFireDirection` | store | Fire Direction | Fire | 90 |  |
+| `FxFireCenter` | store | Center Effect | Fire | 0 |  |
+| `FxFireCenterX` | store | Center X | Fire | 0 |  |
+| `FxFireCenterY` | store | Center Y | Fire | 0 |  |
+| `FxFireCenterWidth` | store | Center Width | Fire | 30 | from 0 |
+| `FxFireColor` | store | Fire Color (red,green,blue) | Fire | "1,0.42,0.06" |  |
+| `FxFrostOn` | node | Frost | Frost | 0 |  |
+| `FxFrostLetters` | store | Letters | Frost | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxFrostInside` | store | Inside the Letters | Frost | 0 |  |
+| `FxFrostMist` | store | Mist | Frost | 1 | from 0 |
+| `FxFrostHeight` | store | Mist Reach | Frost | 1 | from 0 |
+| `FxFrostSnow` | store | Snow | Frost | 1 | from 0 |
+| `FxFrostSpeed` | store | Frost Speed | Frost | 1 | from 0 |
+| `FxFrostDirection` | store | Frost Direction | Frost | -90 |  |
+| `FxFrostCenter` | store | Center Effect | Frost | 0 |  |
+| `FxFrostCenterX` | store | Center X | Frost | 0 |  |
+| `FxFrostCenterY` | store | Center Y | Frost | 0 |  |
+| `FxFrostCenterWidth` | store | Center Width | Frost | 30 | from 0 |
+| `FxFrostColor` | store | Frost Color (red,green,blue) | Frost | "0.75,0.92,1" |  |
+| `FxSmokeOn` | node | Smoke | Smoke | 0 |  |
+| `FxSmokeLetters` | store | Letters | Smoke | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxSmokeInside` | store | Inside the Letters | Smoke | 0 |  |
+| `FxSmokeAmount` | store | Smoke Amount | Smoke | 1 | from 0 |
+| `FxSmokeHeight` | store | Smoke Height | Smoke | 1 | from 0 |
+| `FxSmokeSpeed` | store | Smoke Speed | Smoke | 1 | from 0 |
+| `FxSmokeDirection` | store | Smoke Direction | Smoke | 90 |  |
+| `FxSmokeCenter` | store | Center Effect | Smoke | 0 |  |
+| `FxSmokeCenterX` | store | Center X | Smoke | 0 |  |
+| `FxSmokeCenterY` | store | Center Y | Smoke | 0 |  |
+| `FxSmokeCenterWidth` | store | Center Width | Smoke | 30 | from 0 |
+| `FxSmokeColor` | store | Smoke Color (red,green,blue) | Smoke | "0.32,0.32,0.35" |  |
+| `FxElectricOn` | node | Electric | Electric | 0 |  |
+| `FxElectricLetters` | store | Letters | Electric | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxElectricInside` | store | Inside the Letters | Electric | 0 |  |
+| `FxElectricAmount` | store | Electric Amount | Electric | 1 | from 0 |
+| `FxElectricReach` | store | Arc Reach | Electric | 1 | from 0 |
+| `FxElectricSpeed` | store | Flicker Speed | Electric | 1 | from 0 |
+| `FxElectricColor` | store | Electric Color (red,green,blue) | Electric | "0.45,0.75,1" |  |
+| `FxRaysOn` | node | Light Rays | Light Rays | 0 |  |
+| `FxRaysLetters` | store | Letters | Light Rays | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxRaysAmount` | store | Ray Amount | Light Rays | 1 | from 0 |
+| `FxRaysLength` | store | Ray Length | Light Rays | 1 | from 0 |
+| `FxRaysDirection` | store | Ray Direction | Light Rays | 90 |  |
+| `FxRaysCenter` | store | Center Effect | Light Rays | 0 |  |
+| `FxRaysCenterX` | store | Center X | Light Rays | 0 |  |
+| `FxRaysCenterY` | store | Center Y | Light Rays | 0 |  |
+| `FxRaysCenterWidth` | store | Center Width | Light Rays | 0 | from 0 |
+| `FxRaysColor` | store | Ray Color (red,green,blue) | Light Rays | "1,0.92,0.75" |  |
+| `FxShineOn` | node | Shine | Shine | 0 |  |
+| `FxShineLetters` | store | Letters | Shine | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxShineAmount` | store | Shine Amount | Shine | 1 | from 0 |
+| `FxShineWidth` | store | Shine Width | Shine | 1 | from 0 |
+| `FxShineEvery` | store | Shine Every (seconds) | Shine | 2.5 | from 0 |
+| `FxShineDirection` | store | Shine Direction | Shine | -20 |  |
+| `FxShineCenter` | store | Center Effect | Shine | 0 |  |
+| `FxShineCenterX` | store | Center X | Shine | 0 |  |
+| `FxShineCenterY` | store | Center Y | Shine | 0 |  |
+| `FxShineCenterWidth` | store | Center Width | Shine | 40 | from 0 |
+| `FxShineColor` | store | Shine Color (red,green,blue) | Shine | "1,1,1" |  |
+| `FxSparkleOn` | node | Sparkles | Sparkles | 0 |  |
+| `FxSparkleLetters` | store | Letters | Sparkles | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxSparkleAmount` | store | Sparkle Amount | Sparkles | 1 | from 0 |
+| `FxSparkleSize` | store | Sparkle Size | Sparkles | 1 | from 0 |
+| `FxSparkleSpeed` | store | Twinkle Speed | Sparkles | 1 | from 0 |
+| `FxSparkleColor` | store | Sparkle Color (red,green,blue) | Sparkles | "1,1,1" |  |
+| `FxGlitchOn` | node | Glitch | Glitch | 0 |  |
+| `FxGlitchLetters` | store | Letters | Glitch | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxGlitchAmount` | store | Glitch Amount | Glitch | 1 | from 0 |
+| `FxGlitchFrequency` | store | Glitch Frequency | Glitch | 1 | from 0 |
+| `FxGlitchDirection` | store | Glitch Direction | Glitch | 0 |  |
+| `FxDustOn` | node | Dust | Dust | 0 |  |
+| `FxDustLetters` | store | Letters | Dust | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+| `FxDustAmount` | store | Dust Amount | Dust | 1 | from 0 |
+| `FxDustSize` | store | Dust Size | Dust | 1 | from 0 |
+| `FxDustSpeed` | store | Dust Speed | Dust | 1 | from 0 |
+| `FxDustDirection` | store | Dust Direction | Dust | 60 |  |
+| `FxDustCenter` | store | Center Effect | Dust | 0 |  |
+| `FxDustCenterX` | store | Center X | Dust | 0 |  |
+| `FxDustCenterY` | store | Center Y | Dust | 0 |  |
+| `FxDustCenterWidth` | store | Center Width | Dust | 30 | from 0 |
+| `FxDustColor` | store | Dust Color (red,green,blue) | Dust | "1,0.93,0.82" |  |
+
+### The Shading elements
+
+`<N>` is the element's number, 1 to 8: `ShadingElement2Red`.
+
+| Name | Goes in | Label | Default | Range or menu (number: ID) |
 |---|---|---|---|---|
-| `FxFloatOn` | Float | Float | 0 |  |
-| `FxFloatLetters` | Letters | Float | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxFloatPieces` | Float By | Float | 0 | 0 Letters, 1 Words, 2 Lines, 3 Whole Text |
-| `FxFloatStyle` | Float Style | Float | 0 | 0 Random, 1 Wave Left to Right, 2 Wave Right to Left, 3 Wave from the Middle, 4 Together |
-| `FxFloatAmount` | Float Amount | Float | 1 | 0.0 to  |
-| `FxFloatRotation` | Float Rotation | Float | 1 | 0.0 to  |
-| `FxFloatSpeed` | Float Speed | Float | 1 | 0.0 to  |
-| `FxFloatX` | Float X | Float | 4 | 0.0 to  |
-| `FxFloatY` | Float Y | Float | 9 | 0.0 to  |
-| `FxFloatSize` | Float Size | Float | 2 | 0.0 to  |
-| `FxFloatAngle` | Float Angle | Float | 3 | 0.0 to  |
-| `FxFloatWave` | Wave Length | Float | 6 | 0.0 to  |
-| `FxFloatPace` | Pace Variation | Float | 1 | 0.0 to  |
-| `FxFloatRipple` | Ripple | Float | 0.35 | 0.0 to  |
-| `FxFloatEaseIn` | Ease In (seconds) | Float | 0 | 0.0 to  |
-| `FxFloatSeed` | Float Seed | Float | 0 | 0.0 to  |
-| `FxShakeOn` | Shake | Shake | 0 |  |
-| `FxShakeLetters` | Letters | Shake | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxShakePieces` | Shake By | Shake | 3 | 0 Letters, 1 Words, 2 Lines, 3 Whole Text |
-| `FxShakeAmount` | Shake Amount | Shake | 6 | 0.0 to  |
-| `FxShakeRotation` | Shake Rotation | Shake | 3 | 0.0 to  |
-| `FxShakeSpeed` | Shake Speed | Shake | 12 | 0.0 to  |
-| `FxShakeSmooth` | Smoothness | Shake | 0.5 | 0.0 to  |
-| `FxShakeSeed` | Shake Seed | Shake | 0 | 0.0 to  |
-| `FxDripOn` | Drip | Drip | 0 |  |
-| `FxDripLetters` | Letters | Drip | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxDripAmount` | Drips | Drip | 1 | 0.0 to  |
-| `FxDripLength` | Drip Length | Drip | 80 | 0.0 to  |
-| `FxDripWidth` | Drip Width | Drip | 1 | 0.0 to  |
-| `FxDripVariation` | Length Variation | Drip | 0.6 | 0.0 to  |
-| `FxDripSpeed` | Drip Speed | Drip | 1 | 0.0 to  |
-| `FxDripStart` | Drip Start (seconds) | Drip | 0 | 0.0 to  |
-| `FxDripDrops` | Drops | Drip | 1 | 0.0 to  |
-| `FxDripSeed` | Drip Seed | Drip | 0 | 0.0 to  |
-| `FxBevelOn` | Bevel | Bevel | 0 |  |
-| `FxBevelLetters` | Letters | Bevel | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxBevelStyle` | Bevel Style | Bevel | 0 | 0 Inner Bevel, 1 Outer Bevel, 2 Emboss, 3 Pillow Emboss |
-| `FxBevelTechnique` | Technique | Bevel | 0 | 0 Smooth, 1 Chisel Hard, 2 Chisel Soft |
-| `FxBevelDirection` | Direction | Bevel | 0 | 0 Raised, 1 Pressed In |
-| `FxBevelSize` | Bevel Size | Bevel | 6 | 0.0 to  |
-| `FxBevelDepth` | Bevel Depth | Bevel | 100 | 0.0 to  |
-| `FxBevelSoften` | Soften | Bevel | 0 | 0.0 to  |
-| `FxBevelAngle` | Light Angle | Bevel | 120 |  |
-| `FxBevelAltitude` | Light Height | Bevel | 30 | 0.0 to  |
-| `FxBevelHighlight` | Highlight Amount | Bevel | 0.75 | 0.0 to  |
-| `FxBevelHighlightColorRed` | Highlight Color (Red) | Bevel | 1 |  |
-| `FxBevelHighlightColorGreen` | Highlight Color (Green) | Bevel | 1 |  |
-| `FxBevelHighlightColorBlue` | Highlight Color (Blue) | Bevel | 1 |  |
-| `FxBevelShadow` | Shadow Amount | Bevel | 0.75 | 0.0 to  |
-| `FxBevelShadowColorRed` | Shadow Color (Red) | Bevel | 0 |  |
-| `FxBevelShadowColorGreen` | Shadow Color (Green) | Bevel | 0 |  |
-| `FxBevelShadowColorBlue` | Shadow Color (Blue) | Bevel | 0 |  |
-| `FxBevelGloss` | Gloss | Bevel | 0 | 0.0 to  |
-| `FxGlowOn` | Glow | Glow | 0 |  |
-| `FxGlowLetters` | Letters | Glow | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxGlowAmount` | Glow Amount | Glow | 1 | 0.0 to  |
-| `FxGlowSize` | Glow Size | Glow | 1 | 0.0 to  |
-| `FxGlowTextColors` | Text's Colors | Glow | 1 |  |
-| `FxGlowColorRed` | Glow Color (Red) | Glow | 1 |  |
-| `FxGlowColorGreen` | Glow Color (Green) | Glow | 0.82 |  |
-| `FxGlowColorBlue` | Glow Color (Blue) | Glow | 0.35 |  |
-| `FxFireOn` | Fire | Fire | 0 |  |
-| `FxFireLetters` | Letters | Fire | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxFireInside` | Inside the Letters | Fire | 0 |  |
-| `FxFireFlames` | Flames | Fire | 1 | 0.0 to  |
-| `FxFireHeight` | Flame Height | Fire | 1 | 0.0 to  |
-| `FxFireEmbers` | Embers | Fire | 1 | 0.0 to  |
-| `FxFireSpeed` | Fire Speed | Fire | 1 | 0.0 to  |
-| `FxFireDirection` | Fire Direction | Fire | 90 |  |
-| `FxFireCenter` | Center Effect | Fire | 0 |  |
-| `FxFireCenterX` | Center X | Fire | 0 |  |
-| `FxFireCenterY` | Center Y | Fire | 0 |  |
-| `FxFireCenterWidth` | Center Width | Fire | 30 | 0.0 to  |
-| `FxFireColorRed` | Fire Color (Red) | Fire | 1 |  |
-| `FxFireColorGreen` | Fire Color (Green) | Fire | 0.42 |  |
-| `FxFireColorBlue` | Fire Color (Blue) | Fire | 0.06 |  |
-| `FxFrostOn` | Frost | Frost | 0 |  |
-| `FxFrostLetters` | Letters | Frost | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxFrostInside` | Inside the Letters | Frost | 0 |  |
-| `FxFrostMist` | Mist | Frost | 1 | 0.0 to  |
-| `FxFrostHeight` | Mist Reach | Frost | 1 | 0.0 to  |
-| `FxFrostSnow` | Snow | Frost | 1 | 0.0 to  |
-| `FxFrostSpeed` | Frost Speed | Frost | 1 | 0.0 to  |
-| `FxFrostDirection` | Frost Direction | Frost | -90 |  |
-| `FxFrostCenter` | Center Effect | Frost | 0 |  |
-| `FxFrostCenterX` | Center X | Frost | 0 |  |
-| `FxFrostCenterY` | Center Y | Frost | 0 |  |
-| `FxFrostCenterWidth` | Center Width | Frost | 30 | 0.0 to  |
-| `FxFrostColorRed` | Frost Color (Red) | Frost | 0.75 |  |
-| `FxFrostColorGreen` | Frost Color (Green) | Frost | 0.92 |  |
-| `FxFrostColorBlue` | Frost Color (Blue) | Frost | 1 |  |
-| `FxSmokeOn` | Smoke | Smoke | 0 |  |
-| `FxSmokeLetters` | Letters | Smoke | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxSmokeInside` | Inside the Letters | Smoke | 0 |  |
-| `FxSmokeAmount` | Smoke Amount | Smoke | 1 | 0.0 to  |
-| `FxSmokeHeight` | Smoke Height | Smoke | 1 | 0.0 to  |
-| `FxSmokeSpeed` | Smoke Speed | Smoke | 1 | 0.0 to  |
-| `FxSmokeDirection` | Smoke Direction | Smoke | 90 |  |
-| `FxSmokeCenter` | Center Effect | Smoke | 0 |  |
-| `FxSmokeCenterX` | Center X | Smoke | 0 |  |
-| `FxSmokeCenterY` | Center Y | Smoke | 0 |  |
-| `FxSmokeCenterWidth` | Center Width | Smoke | 30 | 0.0 to  |
-| `FxSmokeColorRed` | Smoke Color (Red) | Smoke | 0.32 |  |
-| `FxSmokeColorGreen` | Smoke Color (Green) | Smoke | 0.32 |  |
-| `FxSmokeColorBlue` | Smoke Color (Blue) | Smoke | 0.35 |  |
-| `FxElectricOn` | Electric | Electric | 0 |  |
-| `FxElectricLetters` | Letters | Electric | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxElectricInside` | Inside the Letters | Electric | 0 |  |
-| `FxElectricAmount` | Electric Amount | Electric | 1 | 0.0 to  |
-| `FxElectricReach` | Arc Reach | Electric | 1 | 0.0 to  |
-| `FxElectricSpeed` | Flicker Speed | Electric | 1 | 0.0 to  |
-| `FxElectricColorRed` | Electric Color (Red) | Electric | 0.45 |  |
-| `FxElectricColorGreen` | Electric Color (Green) | Electric | 0.75 |  |
-| `FxElectricColorBlue` | Electric Color (Blue) | Electric | 1 |  |
-| `FxRaysOn` | Light Rays | Light Rays | 0 |  |
-| `FxRaysLetters` | Letters | Light Rays | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxRaysAmount` | Ray Amount | Light Rays | 1 | 0.0 to  |
-| `FxRaysLength` | Ray Length | Light Rays | 1 | 0.0 to  |
-| `FxRaysDirection` | Ray Direction | Light Rays | 90 |  |
-| `FxRaysCenter` | Center Effect | Light Rays | 0 |  |
-| `FxRaysCenterX` | Center X | Light Rays | 0 |  |
-| `FxRaysCenterY` | Center Y | Light Rays | 0 |  |
-| `FxRaysCenterWidth` | Center Width | Light Rays | 0 | 0.0 to  |
-| `FxRaysColorRed` | Ray Color (Red) | Light Rays | 1 |  |
-| `FxRaysColorGreen` | Ray Color (Green) | Light Rays | 0.92 |  |
-| `FxRaysColorBlue` | Ray Color (Blue) | Light Rays | 0.75 |  |
-| `FxShineOn` | Shine | Shine | 0 |  |
-| `FxShineLetters` | Letters | Shine | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxShineAmount` | Shine Amount | Shine | 1 | 0.0 to  |
-| `FxShineWidth` | Shine Width | Shine | 1 | 0.0 to  |
-| `FxShineEvery` | Shine Every (seconds) | Shine | 2.5 | 0.0 to  |
-| `FxShineDirection` | Shine Direction | Shine | -20 |  |
-| `FxShineCenter` | Center Effect | Shine | 0 |  |
-| `FxShineCenterX` | Center X | Shine | 0 |  |
-| `FxShineCenterY` | Center Y | Shine | 0 |  |
-| `FxShineCenterWidth` | Center Width | Shine | 40 | 0.0 to  |
-| `FxShineColorRed` | Shine Color (Red) | Shine | 1 |  |
-| `FxShineColorGreen` | Shine Color (Green) | Shine | 1 |  |
-| `FxShineColorBlue` | Shine Color (Blue) | Shine | 1 |  |
-| `FxSparkleOn` | Sparkles | Sparkles | 0 |  |
-| `FxSparkleLetters` | Letters | Sparkles | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxSparkleAmount` | Sparkle Amount | Sparkles | 1 | 0.0 to  |
-| `FxSparkleSize` | Sparkle Size | Sparkles | 1 | 0.0 to  |
-| `FxSparkleSpeed` | Twinkle Speed | Sparkles | 1 | 0.0 to  |
-| `FxSparkleColorRed` | Sparkle Color (Red) | Sparkles | 1 |  |
-| `FxSparkleColorGreen` | Sparkle Color (Green) | Sparkles | 1 |  |
-| `FxSparkleColorBlue` | Sparkle Color (Blue) | Sparkles | 1 |  |
-| `FxGlitchOn` | Glitch | Glitch | 0 |  |
-| `FxGlitchLetters` | Letters | Glitch | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxGlitchAmount` | Glitch Amount | Glitch | 1 | 0.0 to  |
-| `FxGlitchFrequency` | Glitch Frequency | Glitch | 1 | 0.0 to  |
-| `FxGlitchDirection` | Glitch Direction | Glitch | 0 |  |
-| `FxDustOn` | Dust | Dust | 0 |  |
-| `FxDustLetters` | Letters | Dust | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
-| `FxDustAmount` | Dust Amount | Dust | 1 | 0.0 to  |
-| `FxDustSize` | Dust Size | Dust | 1 | 0.0 to  |
-| `FxDustSpeed` | Dust Speed | Dust | 1 | 0.0 to  |
-| `FxDustDirection` | Dust Direction | Dust | 60 |  |
-| `FxDustCenter` | Center Effect | Dust | 0 |  |
-| `FxDustCenterX` | Center X | Dust | 0 |  |
-| `FxDustCenterY` | Center Y | Dust | 0 |  |
-| `FxDustCenterWidth` | Center Width | Dust | 30 | 0.0 to  |
-| `FxDustColorRed` | Dust Color (Red) | Dust | 1 |  |
-| `FxDustColorGreen` | Dust Color (Green) | Dust | 0.93 |  |
-| `FxDustColorBlue` | Dust Color (Blue) | Dust | 0.82 |  |
+| `ShadingElement<N>Enable` | store | Enabled | 0 (element 1: 1) |  |
+| `ShadingElement<N>Appearance` | store | Appearance | 0 (element 2: 1; element 4: 2) | 0 Normal, 1 Outline, 2 Border Fill, 3 Border Stroke |
+| `ShadingElement<N>Opacity` | store | Opacity | 1 |  |
+| `ShadingElement<N>Thickness` | store | Thickness | 0.02 (element 2: 0.004) |  |
+| `ShadingElement<N>JoinStyle` | store | Join Style | 1 | 0 Sharp, 1 Round, 2 Bevel |
+| `ShadingElement<N>LineStyle` | store | Line Style | 0 | 0 Solid, 1 Dash, 2 Dot, 3 Dash Dot, 4 Dash Dot Dot |
+| `ShadingElement<N>Offset` | store | Offset | 0,0 |  |
+| `ShadingElement<N>SoftnessX` | store | Softness X | 0 (element 3: 0.01) |  |
+| `ShadingElement<N>SoftnessY` | store | Softness Y | 0 (element 3: 0.01) |  |
+| `ShadingElement<N>BorderLevel` | store | Border Level | 0 | 0 Letter, 1 Word, 2 Line |
+| `ShadingElement<N>BorderExtendX` | store | Extend Horizontal | 0 (element 4: 0.02) |  |
+| `ShadingElement<N>BorderExtendY` | store | Extend Vertical | 0 (element 4: 0.02) |  |
+| `ShadingElement<N>BorderRound` | store | Round | 0 |  |
+| `ShadingElement<N>ColorMode` | store | Color Mode | 0 | 0 Solid, 1 Gradient |
+| `ShadingElement<N>Gradient` | store | Shading Gradient | None |  |
+| `ShadingElement<N>GradientSeedPending` | store | Gradient Seed Pending | 1 |  |
+| `ShadingElement<N>GradientAngle` | store | Mapping Angle | 0 |  |
+| `ShadingElement<N>MappingSize` | store | Mapping Size | 1.5 |  |
+| `ShadingElement<N>MappingAspect` | store | Mapping Aspect | 1 |  |
+| `ShadingElement<N>MappingLevel` | store | Mapping Level | 0 | 0 Character, 1 Word, 2 Line, 3 Text |
+| `ShadingElement<N>GradientStart` | store | Gradient Start | 0.25,0.5 |  |
+| `ShadingElement<N>GradientEnd` | store | Gradient End | 0.75,0.5 |  |
+| `ShadingElement<N>Red` | store | Color | 1 (elements 3, 4: 0) |  |
+| `ShadingElement<N>Green` | store | Green | 1 (elements 2, 3, 4: 0) |  |
+| `ShadingElement<N>Blue` | store | Blue | 1 (elements 2, 3: 0) |  |
+| `ShadingElement<N>Alpha` | store | Alpha | 1 |  |
+| `ShadingElement<N>EndRed` | store | Color | 1 |  |
+| `ShadingElement<N>EndGreen` | store | Green | 1 |  |
+| `ShadingElement<N>EndBlue` | store | Blue | 1 |  |
+| `ShadingElement<N>EndAlpha` | store | Alpha | 1 |  |
+| `ShadingElement<N>Letters` | store | Letters | 0 | 0 All Letters, 1 Selected Letters, 2 Other Letters |
+
+### The animation rows
+
+`<page>` is `In` or `Out`, `<row>` one of `opacity`, `blur`, `center`, `size`, `tracking`, `rotation`, `explosion`: `InopacityAnimationEnd`.
+
+| Name | Goes in | Label | Rows | Default | Range or menu (number: ID) |
+|---|---|---|---|---|---|
+| `<page><row>Enable` | node | the row's checkbox (its name: Opacity, Blur...) | all | 0 |  |
+| `<page><row>Follower` | store | Animate | all | 0 (letters) | 0 letters, 1 words, 2 lines |
+| `<page><row>AnimationStart` | store | Start Frame | all | 0 (Out rows: 100) | up to 100000 |
+| `<page><row>AnimationEnd` | store | End Frame | all | 30 (Out rows: 130) | up to 100000 |
+| `<page><row>Length` | store | Duration (Legacy) | all | 20 | from 1 |
+| `<page><row>AnimationSpeed` | store | Speed (Legacy) | all | 1 | 0.01 to 100 |
+| `<page><row>Duration` | store | Stagger Frames (Legacy) | all | 1 | from 0 |
+| `<page><row>Stagger` | store | Stagger % | all | 10 | from 0 |
+| `<page><row>StartValue` | store | Start Value (In rotation: Start Z) | In rows | 0 (In blur: 0.1; In center: 0,0) |  |
+| `<page><row>EndValue` | store | End Value (rotation: End Z) | all | 0 (explosion, In opacity, In size: 1; center: 0,0; Out blur: 0.1) |  |
+| `<page><row>CurveMode` | store | Curve | all | 0 (preset) | 0 preset, 1 custom |
+| `<page><row>CurvePreset` | store | Ease | all | 0 (linear) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
+| `<page><row>CurvePresetCurve` | store | Custom Curve | all | "0.65 0 0.35 1" |  |
+| `<page><row>CurvePresetID` | store | the ease, by name (as in the examples) | all | "" |  |
+| `<page><row>CurveResetLatch` | store | the plug-in's own, leave it out | all | 0 |  |
+| `<page><row>Pivot` | store | Pivot | tracking | 1 (center) | 0 left, 1 center, 2 right |
+| `<page><row>StartX` | store | Start X | In rotation | 0 |  |
+| `<page><row>StartY` | store | Start Y | In rotation | 0 |  |
+| `<page><row>EndX` | store | End X | rotation | 0 |  |
+| `<page><row>EndY` | store | End Y | rotation | 0 |  |
+| `<page><row>Damping` | store | Damping | explosion | 2 |  |
+| `<page><row>Speed` | store | Variance | explosion | 0.35 |  |
+| `<page><row>RotationX` | store | Spin X | explosion | 180 |  |
+| `<page><row>RotationY` | store | Spin Y | explosion | 180 |  |
+| `<page><row>Rotation` | store | Spin Z | explosion | 240 |  |
+| `<page><row>Offset` | store | Pre-Roll | explosion | 0 |  |
+| `<page><row>Reverse` | store | Reverse | explosion | 0 |  |
+| `<page><row>BeforeEnd` | store | Before End (Legacy) | Out rows | 0 | from 0 |
+| `<page><row>AnimOffset` | store | Animation Offset | all | 0 |  |
+
+### The Overlap rows
+
+`<n>` is the row's number, 1 to 4: `Ov1Start`.
+
+| Name | Goes in | Label | Default | Range or menu (number: ID) |
+|---|---|---|---|---|
+| `Ov<n>On` | node | On | 0 |  |
+| `Ov<n>Prop` | store | Property | 0 | 0 Size, 1 Position, 2 Rotation, 3 Opacity, 4 Blur, 5 Tracking |
+| `Ov<n>Animate` | store | Animate | 0 | 0 Letters, 1 Words, 2 Lines |
+| `Ov<n>Start` | store | Start Frame | 0 |  |
+| `Ov<n>End` | store | End Frame | 15 |  |
+| `Ov<n>Stagger` | store | Stagger | 0 |  |
+| `Ov<n>Ease` | store | Ease | 6 (in_out_cubic) | 0 linear, 1 in_quad, 2 out_quad, 3 in_out_quad, 4 in_cubic, 5 out_cubic, 6 in_out_cubic, 7 in_quart, 8 out_quart, 9 in_out_quart, 10 in_quint, 11 out_quint, ... |
+| `Ov<n>EaseCurve` | store | Custom Curve | "0.65 0 0.35 1" |  |
+| `Ov<n>SizeFrom` | store | Size From | 1 |  |
+| `Ov<n>SizeTo` | store | Size To | 1 |  |
+| `Ov<n>PositionFrom` | store | Position From | 0,0 |  |
+| `Ov<n>PositionTo` | store | Position To | 0,0 |  |
+| `Ov<n>RotationXFrom` | store | Rotation X From | 0 |  |
+| `Ov<n>RotationXTo` | store | Rotation X To | 0 |  |
+| `Ov<n>RotationYFrom` | store | Rotation Y From | 0 |  |
+| `Ov<n>RotationYTo` | store | Rotation Y To | 0 |  |
+| `Ov<n>RotationFrom` | store | Rotation Z From | 0 |  |
+| `Ov<n>RotationTo` | store | Rotation Z To | 0 |  |
+| `Ov<n>OpacityFrom` | store | Opacity From | 1 |  |
+| `Ov<n>OpacityTo` | store | Opacity To | 1 |  |
+| `Ov<n>BlurFrom` | store | Blur From | 0 |  |
+| `Ov<n>BlurTo` | store | Blur To | 0 |  |
+| `Ov<n>TrackingFrom` | store | Tracking From | 0 |  |
+| `Ov<n>TrackingTo` | store | Tracking To | 0 |  |
+| `Ov<n>Offset` | store | Animation Offset | 0 |  |
 <!-- /controls -->
 
 ## 14. Using a look in Resolve
 
 - **Edit page:** save the look as a `.setting` file (TextizoFX's own folder is `Documents/Clipizo/TextizoFX/Looks`), select the TextizoFX clip, click **Load Look...** (right under the Look menu) and pick the file. Your text stays; everything else takes the look, as one undo step.
 - **Look menu:** looks in `Documents/Clipizo/TextizoFX/Looks` are listed in the Look menu from the next time DaVinci Resolve starts, and in **Browse Looks...** (Windows) right away.
-- **Fusion page:** paste the code into the Nodes area (or drag the `.setting` file onto it); a TextizoFX node appears. Connect it to MediaOut1, or Merge it over a clip.
+- **Fusion page:** click an empty spot of the Nodes area and paste the code (or drag the `.setting` file onto it); a TextizoFX node appears. Connect it to MediaOut1, or Merge it over a clip. Pasted while another node is selected, it comes after that node and draws over its picture. It needs TextizoFX 1.2 or later.
 - **Your own text:** type it in the Inspector. The animation follows any length of text.
 - **A longer or shorter clip:** looks with Align to End keep the exit at the clip's end; otherwise move the Out rows' Start and End Frames.
 
@@ -1513,3 +985,131 @@ Every input a look can set, by page, as it is written in a TextizoFX node. "(ele
 - **The wrong colour:** element 1's colour is written twice (`ShadingProxyRed...` channels and `ShadingElement1Red`...), and the Text page's Color (`RedRed` ...) tints it: keep that at 1.
 - **The text is cut off or shrunk:** lower Size until every line is under about 0.85 of the frame width ("Size and width", section 3), and keep Fit to Frame on.
 - **Pasting on the Fusion page made nothing:** click an empty spot of the Nodes area first, then paste.
+- **Pasted, the text just comes in letter by letter:** the rows' settings are written as inputs of the node instead of in `TextizoStore` (section 2). Looks made with this guide before 24 December 2026 have this; Load Look... still reads them.
+- **No text shows at all:** Sync to Speech is on without keys on Words Shown (section 5).
+- **The words vanish at some frame:** Words Shown has a key with 0 there. A script's `AddModifier` puts one at the playhead (section 16).
+- **Several TextizoFX nodes, and the render stops with "The Fusion composition ... could not be processed successfully"** (Windows, up to TextizoFX 1.5.7): Merges join them, one for both or one for each. Connect each text to the next one's Source instead (section 16).
+
+## 16. Lyrics, subtitles and long speech (Fusion page)
+
+One TextizoFX node holds what is on the screen together: one to three lines, their words timed by one set of keys ("Words timed to speech or music", section 5). A song is several such nodes in one composition, one per screen, in a chain: each takes the one before it as its Source and draws over its picture. A node draws nothing before its first word, so all of them stay in the composition from start to end.
+
+Never join TextizoFX nodes with Merges: not two of them on one Merge, and not a Merge of its own for each. Up to TextizoFX 1.5.7 that fails to render on Windows when two of them are on screen and one has keys, or an expression that reads another node ("The Fusion composition ... could not be processed successfully"). The chain gives the same picture. To put it over a clip, one Merge is enough: the last text goes into its foreground input.
+
+**Plan it first:**
+
+1. **Get the second each word starts**: from the user, a transcript with word times or a subtitle file. With only a line's start and end, spread its words evenly between them.
+2. **Turn seconds into frames:** frame = round((the word's second - the second the composition starts at) x fps). Every node counts from the composition's first frame. Never start again at 0 for a new screen.
+3. **Split the words into screens** where the voice breathes: about 2 to 7 words each, on one or two lines (`\n`). Keep one font, Size and Center for all of them, with the Size the longest line allows (section 3).
+4. **Clear each screen before the next one comes:** its Out rows end (`...AnimationEnd`) at or before the next screen's first word. An Opacity row by lines over 4 to 6 frames is enough.
+5. **Keep the In rows short:** 6 to 12 frames for one word, without an Opacity row when the words must hit a beat (section 5). Words may overlap; each one moves by itself.
+
+**The file.** Every node and every set of keys has its own name (`Screen1` and `Screen1Words`, `Screen2` and `Screen2Words` ...), and `Screen2` has `Screen1` as its Source. Two screens: words on frames 6, 16 and 26, gone by 46, then on 48, 56, 64 and 74, gone by 110.
+
+<!-- lyrics -->
+```lua
+{
+	Tools = ordered() {
+		Screen1 = ofx.com.clipizo.textizofx {
+			Inputs = {
+				StateVersion = Input { Value = 12, },
+				TextEdited = Input { Value = 1, },
+				StyledText = Input { Value = "Every word lands", },
+				Font = Input { Value = "Montserrat", },
+				Style = Input { Value = "Bold", },
+				Size = Input { Value = 1.6, },
+				InSyncEnable = Input { Value = 1, },
+				InSyncWords = Input { SourceOp = "Screen1Words", Source = "Value", },
+				InblurEnable = Input { Value = 1, },
+				InsizeEnable = Input { Value = 1, },
+				OutopacityEnable = Input { Value = 1, },
+				TextizoStore = Input { Value = "InblurFollower\t1\nInblurAnimationEnd\t5\nInblurStagger\t0\nInblurStartValue\t0.05\nInblurCurvePreset\t5\nInblurCurvePresetID\t=out_cubic\nInsizeFollower\t1\nInsizeAnimationEnd\t8\nInsizeStagger\t0\nInsizeStartValue\t1.15\nInsizeCurvePreset\t8\nInsizeCurvePresetID\t=out_quart\nOutopacityFollower\t2\nOutopacityAnimationStart\t40\nOutopacityAnimationEnd\t46\nOutopacityStagger\t0\nOutopacityCurvePreset\t1\nOutopacityCurvePresetID\t=in_quad\nRowExtrasKept\t2\n", },
+			},
+			ViewInfo = OperatorInfo { Pos = { 0, 0 } },
+		},
+		Screen1Words = BezierSpline {
+			KeyFrames = {
+				[0] = { 0, Flags = { Linear = true, }, },
+				[6] = { 1, Flags = { Linear = true, }, },
+				[16] = { 2, Flags = { Linear = true, }, },
+				[26] = { 3, Flags = { Linear = true, }, },
+			},
+		},
+		Screen2 = ofx.com.clipizo.textizofx {
+			Inputs = {
+				Source = Input { SourceOp = "Screen1", Source = "Output", },
+				StateVersion = Input { Value = 12, },
+				TextEdited = Input { Value = 1, },
+				StyledText = Input { Value = "right on the beat", },
+				Font = Input { Value = "Montserrat", },
+				Style = Input { Value = "Bold", },
+				Size = Input { Value = 1.6, },
+				InSyncEnable = Input { Value = 1, },
+				InSyncWords = Input { SourceOp = "Screen2Words", Source = "Value", },
+				InblurEnable = Input { Value = 1, },
+				InsizeEnable = Input { Value = 1, },
+				OutopacityEnable = Input { Value = 1, },
+				TextizoStore = Input { Value = "InblurFollower\t1\nInblurAnimationEnd\t5\nInblurStagger\t0\nInblurStartValue\t0.05\nInblurCurvePreset\t5\nInblurCurvePresetID\t=out_cubic\nInsizeFollower\t1\nInsizeAnimationEnd\t8\nInsizeStagger\t0\nInsizeStartValue\t1.15\nInsizeCurvePreset\t8\nInsizeCurvePresetID\t=out_quart\nOutopacityFollower\t2\nOutopacityAnimationStart\t104\nOutopacityAnimationEnd\t110\nOutopacityStagger\t0\nOutopacityCurvePreset\t1\nOutopacityCurvePresetID\t=in_quad\nRowExtrasKept\t2\n", },
+			},
+			ViewInfo = OperatorInfo { Pos = { 110, 0 } },
+		},
+		Screen2Words = BezierSpline {
+			KeyFrames = {
+				[0] = { 0, Flags = { Linear = true, }, },
+				[48] = { 1, Flags = { Linear = true, }, },
+				[56] = { 2, Flags = { Linear = true, }, },
+				[64] = { 3, Flags = { Linear = true, }, },
+				[74] = { 4, Flags = { Linear = true, }, },
+			},
+		},
+	},
+	ActiveTool = "Screen2"
+}
+```
+<!-- /lyrics -->
+
+A third screen needs `Screen3` with `Screen2` as its Source, `Screen3Words`, and so on. The last screen goes to MediaOut1. Over a picture, connect MediaIn1 to `Screen1`'s Source. For a long song, make one composition per verse.
+
+**One camera over several texts.** Put the camera's keys on a Transform node named `CAMERA` that is connected to nothing, and let every text read it through expressions. The camera of the whole video is then two curves the user can change by hand: `Size` (1 as designed, 1.1 is 10% closer) and `Angle` (degrees). In each TextizoFX node:
+
+```
+				FitToFrame = Input { Value = 0, },
+				Size = Input { Value = 1.4, Expression = "1.4*CAMERA.Size", },
+				Center = Input { Value = { 0.5, 0.8 }, Expression = "Point(0.5, 0.5+0.3*CAMERA.Size)", },
+				RotationY = Input { Value = 0, Expression = "0-CAMERA.Angle", },
+```
+
+1.4 is the text's own Size, and 0.3 is how far above the middle it stands (minus for below; `Point(0.5, 0.5)` in the middle). The same `CAMERA` moves Textizo3D's 3D text: section 20 of the Textizo3D AI Guide (github.com/Clipizo/textizo3d_skill) has the expressions for it and a whole file with both plugins.
+
+**Each screen only on its own frames:** `EnabledRegion = TimeRegion { { Start = 48, End = 110 } },` as the first line of a text node, before `Inputs`. Outside them Fusion skips the node and passes its Source on, which keeps a long song fast. The first node of the chain gets none unless a picture is connected to its Source: on a frame where every node is skipped and nothing lies under them, the render stops with an error.
+
+**If you can run scripts in Resolve** (Python; `comp` is the composition, open on the Fusion page):
+
+```python
+from collections import OrderedDict   # readstring needs this name in your script
+resolve.OpenPage("fusion")            # on the Edit page Paste does nothing
+comp.CurrentFrame.FlowView.Select()   # nothing selected (see below)
+comp.Paste(bmd.readstring(text))      # text: the whole file. comp.Paste(text) pastes nothing
+comp.FindTool("MediaOut1").ConnectInput("Input", comp.FindTool("Screen2"))   # the last screen
+```
+
+- **A node pasted while another one is selected comes after it**: that one's picture goes into its Source, and the new text draws over it. So screens can also be pasted one by one, each with the one before still selected: that makes the chain, and the last node goes to MediaOut1.
+- A pasted node whose name is taken gets a new one (`TextizoFX1_1`) and keeps its own keys. The node named in the file's `ActiveTool` is `comp.ActiveTool` after pasting.
+- Fusion renames the splines it pastes, so `comp.FindTool("Screen1Words")` finds nothing. Get them through the input they drive: `comp.FindTool("Screen1").InSyncWords.GetConnectedOutput().GetTool()`.
+- Frame 0 of the composition is the first frame of its clip. At 24 fps, a word at second 13 of the song, in a clip that starts at second 12, is on frame 24.
+- `timeline.InsertFusionCompositionIntoTimeline()` moves what is already on the timeline back by the new clip's length, the song too. Put the Fusion clip in first, or check afterwards where the song starts.
+- To time a node that is already there, set all its keys at once:
+
+```python
+node.SetInput("InSyncEnable", 1)
+node.AddModifier("InSyncWords", "BezierSpline")
+keys = {0: {1: 0, "Flags": {"Linear": True}}}
+for number, frame in enumerate([6, 16, 26], 1):   # the frame each word starts at
+    keys[frame] = {1: number, "Flags": {"Linear": True}}
+node.InSyncWords.GetConnectedOutput().GetTool().SetKeyFrames(keys, True)
+```
+
+`AddModifier` puts a key of its own at the playhead's frame, and `True` takes it away again. Left there, it hides the words from that frame on.
+
+- To see what a node really holds, read `node.GetInput("TextizoStore")`. `GetInput` with the name of a setting kept there says nothing about the look.
+- Look at a few frames before you say it is done: one inside each screen, and one between two screens.

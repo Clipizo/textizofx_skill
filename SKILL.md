@@ -9,12 +9,13 @@ You make looks for **TextizoFX**, an animated text plugin (OpenFX) for DaVinci R
 
 ## Before you start
 
-- **Read `TextizoFX AI Guide.md` completely, once per session.** It is the reference for:
+- **Read `TextizoFX AI Guide.md` once per session: sections 1 to 11 and 14 to 16.** Don't read sections 12 and 13 through: they are lists, a third of the guide. `python tools/textizofx_look.py looks` shows the ready looks, `python tools/textizofx_look.py controls --find <word>` finds a control. The guide is the reference for:
   - the node file and its values (section 2; menus are numbers in a TextizoFX node);
   - the text, fonts and size (section 3), the animation rows and their timing (sections 4 to 6);
   - the shading layers (section 7), motion blur (section 8), the effects and TextizoFX's own controls (section 9);
   - the house style (section 10), the ready looks (section 12) and every control (section 13);
-  - how users use a look (section 14).
+  - how users use a look (section 14), and what to do when one doesn't show as it should (section 15);
+  - lyrics, subtitles and long speech: several timed screens in one composition, each one the next one's Source, never joined by Merges, not even by one Merge for each; also by script (section 16).
 
   This file only adds the workflow for agents that can use files.
 - **The helper** is `python tools/textizofx_look.py` (use `python3` on Mac and Linux, or `py` on some Windows installs). It needs Python 3 and nothing else. It reads `reference/inputs.json`, the list of TextizoFX's controls.
@@ -43,7 +44,7 @@ You make looks for **TextizoFX**, an animated text plugin (OpenFX) for DaVinci R
    ```
    python tools/textizofx_look.py build "my-looks/TextizoFX-07A.json" --frames <clip length in frames>
    ```
-   This writes `my-looks/TextizoFX-07A.setting`: a complete node (every control written out, so loading it gives exactly this look). Rebuilding replaces files in `my-looks/` without asking: it is the kit's work folder. Files in the folder the user chose are never replaced without asking (step 6).
+   This writes `my-looks/TextizoFX-07A.setting`: a complete node (every input of the node written out, and what TextizoFX keeps itself in `TextizoStore`, guide section 2), so loading or pasting it gives exactly this look. Rebuilding replaces files in `my-looks/` without asking: it is the kit's work folder. Files in the folder the user chose are never replaced without asking (step 6).
 
    The report shows the text, every row's frames (how long each piece moves and how far apart they start), the shading, the effects and an estimate of how much of the frame's width the text takes. You cannot see the render, so take its warnings seriously.
    - Fix every **ERROR**.
@@ -57,11 +58,13 @@ You make looks for **TextizoFX**, an animated text plugin (OpenFX) for DaVinci R
 7. **Tell the user:**
    - the look's short name, what it looks like and how it moves;
    - where the file is;
-   - how to use it (guide section 14): on the Edit page, select the TextizoFX clip and click **Load Look...** (or, in the My Looks folder, pick it in the **Look** menu after restarting DaVinci Resolve); on the Fusion page, drag the file onto the Nodes area;
+   - how to use it (guide section 14): on the Edit page, select the TextizoFX clip and click **Load Look...** (or, in the My Looks folder, pick it in the **Look** menu after restarting DaVinci Resolve); on the Fusion page, drag the file onto the Nodes area and connect the node;
    - that their own text stays (Load Look... keeps it), and how to move the exit for a longer clip.
 
    They have the file, so do not paste the node's text unless they ask for it. You cannot see the result, so describe it, and never claim you have tested it in Resolve.
 8. **Change it on feedback.** A fix to the same look keeps its name: edit the spec, rebuild, and reinstall with `--overwrite`. When the user wants to keep both versions, give the new one the next letter.
+
+**A look from an older version of this kit, or saved with Save as My Look in TextizoFX 1.5.7 or earlier,** loses its animation when it is pasted or dropped on the Fusion page (`check` warns). `python tools/textizofx_look.py fix "<file.setting>"` writes it again so it works there too.
 
 You can also start from a look the user saved (TextizoFX's **Save as My Look**), a TextizoFX node copied from Fusion, or a Textizo preset (the Fuse's): `python tools/textizofx_look.py to-spec "<file.setting>" my-looks/TextizoFX-07A.json`.
 
@@ -105,6 +108,7 @@ For a chat answer (no files), `build --compact` writes only what differs from Te
 - `color`: a shortcut for element 1's colour.
 - `motion_blur`: `false`, `true`, or `{"shutter", "quality", "bias", "spread"}`.
 - `in`, `out`: the animation rows (below). `in_direction`, `out_direction`: `reading`, `ltr` or `rtl`. `in_stop`, `out_stop`: Stop at Frame. `in_start_at`: Start At. `out_from_end`: Align to End with Before End frames (guide section 5).
+- `words_at`: for the **Fusion page** only: the frame each word is said on, one whole number per word (`[10, 22, 34]`). The tool turns Sync to Speech on and writes the keys as a second node (guide section 5). The In rows then play for each word from its frame, so give them a short window for one word; `span` and `delay` count one word's letters. Leave `motion_blur` off, and use no `opacity` row for words that must hit a beat. On the Edit page a file can't carry keys: leave it out and tell the user to key Words Shown. For a song or a long speech, write one spec per screen, each with its words' frames counted from the composition's start and an `out` row that ends before the next screen comes, then put the built nodes into one composition (guide section 16).
 - `elements`: the shading layers, `"1"` to `"8"` (guide section 7).
 - `inputs`: any other control by its ID (guide section 13; `python tools/textizofx_look.py controls --find glow`): numbers, `true`/`false` for checkboxes, a menu's ID or label (`"Wave Left to Right"`) or number, text in quotes, `[x, y]` for points. A colour is its control's name with `"#RRGGBB"` or `[r, g, b]` (`"FxGlowColor": "#FF8800"`). This is how you set the effects (Glow, Fire, Frost, Smoke, Electric, Light Rays, Shine, Sparkle, Glitch, Dust), Float and the Overlap rows.
 - `frames`: the clip length, used by the check (the same as `--frames`). `aspect`: the frame's width / height for the fit estimate (0.5625 for 9:16). `notes`: ignored.
@@ -126,6 +130,7 @@ For a chat answer (no files), `build --compact` writes only what differs from Te
 ```
 python tools/textizofx_look.py check "<file.setting>" [--frames N] [--aspect 0.5625]
 python tools/textizofx_look.py to-spec "<file.setting>" [out.json]
+python tools/textizofx_look.py fix "<file.setting>" [out.setting] [--overwrite]
 python tools/textizofx_look.py looks
 python tools/textizofx_look.py controls [--page Effects] [--find glow]
 python tools/textizofx_look.py timing --text "HELLO WORLD" --by letters --span 8 --delay 2
