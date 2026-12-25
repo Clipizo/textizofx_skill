@@ -3,7 +3,7 @@
 For **TextizoFX** (Clipizo), the animated text plugin for DaVinci Resolve's Edit and Fusion pages. Give this file to any AI chat, such as ChatGPT, Claude, Gemini or Copilot, and it can write ready-to-use TextizoFX looks for you. TextizoFX is made by Clipizo (clipizo.com).
 
 <!-- version -->
-This guide is for TextizoFX 1.5.6, and newer versions keep its controls. If a control in it is missing in the user's TextizoFX, their version is older: ask them to update it.
+This guide is for TextizoFX 1.5.8, and newer versions keep its controls. If a control in it is missing in the user's TextizoFX, their version is older: ask them to update it.
 <!-- /version -->
 
 ---
@@ -136,7 +136,7 @@ The order of the inputs does not matter. Do not write the same input twice.
 | `Font` | font family | `"Montserrat"` |
 | `Style` | font style | `"Regular"`, `"Bold"`, `"Italic"`, `"Bold Italic"`, `"Black"` ... (what the font has) |
 | `Size` | text size. 1 is the same as a Text+ node at 0.08 | usually 0.6 to 2.8 (see "Size and width" below) |
-| `Center` | where the text sits, 0 to 1 across the frame; y goes up (0 is the bottom). With the default Vertical Anchor (Center), `{ 0.5, 0.5 }` puts the middle of the text block in the middle of the frame | `{ 0.5, 0.5 }` |
+| `Center` | where the text sits, 0 to 1 across the frame; y goes up (0 is the bottom). With the default Vertical Anchor (Center), `{ 0.5, 0.5 }` puts the middle of the text block in the middle of the frame (capitals and digits can stand a little above or below it: "Height" below) | `{ 0.5, 0.5 }` |
 | `VerticalAnchor` | which part of the text block sits on Center's y | `0` Top, `1` Center (default), `2` Baseline (the first line's baseline: Textizo's older looks), `3` Bottom |
 | `Alignment` | how lines sit around Center X | `0` left (text starts at Center X), `1` center, `2` right |
 | `Tracking` | extra space after every letter, in frame widths (0.01 is about 19 px at 1920 wide) | `0`. Tight Apple look: `-0.003` |
@@ -149,16 +149,19 @@ The order of the inputs does not matter. Do not write the same input twice.
 
 **Size and width.** Capital letters are about 0.07 x Size of the frame height (in 16:9): Size 1 gives capitals 53 to 88 px tall at 1080p, depending on the font (Arial 79, Anton and Montserrat 70, Poppins 61, Kanit 53). To estimate a line's width as a fraction of the frame width:
 
-1. Add up its characters in ems (spaces count): narrow (i, j, l, t, f, r, I, space, and . , ! ' : ;) 0.28; most lower-case 0.55; most capitals and digits 0.67; wide (m, w, M, W, @) 0.9.
-2. Multiply by the font factor (measured in TextizoFX, which scales every font by its own height, so heavy fonts are less wide than their names suggest):
-   - Arial 0.89, Arial Bold 0.95, Arial Black 0.87, Verdana 0.92, Georgia 0.9, Times New Roman 0.89, Impact 0.76, Comic Sans MS 0.75
-   - Montserrat Bold 0.99, Inter Bold 0.93, Rubik Bold 0.97, Poppins Bold 0.85, Archivo Black 1.13, Luckiest Guy 1.18, Bangers 0.8, Permanent Marker 0.8, Anton 0.6, Bebas Neue 0.63, Oswald Bold 0.62
+1. Add up its characters in ems (spaces count): narrow (i, j, l, t, f, r, I, space, and . , ! ' : ;) 0.28; wide (m, w, M, W, @) 0.9; other capitals 0.67; other small letters and digits 0.55.
+2. Multiply by the font's factor: the first number for small letters and digits, the second for capitals. (TextizoFX scales every font by its own height, so heavy fonts are less wide than their names suggest.) <!-- widths -->
+   - On every Windows PC and Mac: Arial 0.84 / 0.89, Arial Bold 0.91 / 0.90, Arial Black 0.87 / 0.81, Comic Sans MS 0.74 / 0.77, Comic Sans MS Bold 0.75 / 0.78, Georgia 0.87 / 0.90, Georgia Bold 1.03 / 1.01, Impact 0.75 / 0.61, Tahoma 0.81 / 0.78, Tahoma Bold 0.95 / 0.89, Times New Roman 0.81 / 0.90, Times New Roman Bold 0.86 / 0.95, Trebuchet MS 0.88 / 0.77, Trebuchet MS Bold 0.93 / 0.81, Verdana 0.93 / 0.86, Verdana Bold 1.05 / 0.96
+   - Carried by TextizoFX: Anton 0.60 / 0.46, Archivo Black 1.12 / 1.05, Bangers 0.76 / 0.57, Barlow 0.80 / 0.74, Barlow Bold 0.83 / 0.75, Bebas Neue 0.65 / 0.48, Fredoka 0.84 / 0.79, Fredoka Bold 0.86 / 0.78, Inter 0.86 / 0.83, Inter Bold 0.90 / 0.85, Kanit 0.68 / 0.59, Kanit Bold 0.72 / 0.61, Luckiest Guy 1.18 / 0.86, Montserrat 0.92 / 0.85, Montserrat Bold 0.96 / 0.87, Nunito 0.74 / 0.72, Nunito Bold 0.77 / 0.74, Open Sans 0.77 / 0.69, Open Sans Bold 0.83 / 0.72, Oswald 0.55 / 0.49, Oswald Bold 0.62 / 0.53, Permanent Marker 0.83 / 0.73, Poppins 0.77 / 0.64, Poppins Bold 0.81 / 0.68, Roboto 0.84 / 0.79, Roboto Bold 0.85 / 0.80, Rubik 0.86 / 0.79, Rubik Bold 0.94 / 0.84, Vazirmatn 0.63 / 0.60, Vazirmatn Bold 0.64 / 0.60
    - Courier New: every character is 0.53, with no factor
+<!-- /widths -->
 3. Multiply by 0.064 x Size.
 
-Keep every line under about 0.85 of the frame width. For example, "PARTY TIME!" in Archivo Black is about 6.4 ems x 1.13 x 0.064 x 1.8 = 0.84, so Size 1.8 fits. Fit to Frame (on by default) shrinks a line that would still run out of the frame, but a look that fits by itself keeps its intended size. For long sentences, use Size 0.8 or less, or split the text into lines with `\n`.
+Keep every line under about 0.85 of the frame width. For example, "PARTY TIME!" in Archivo Black is about 6.4 ems x 1.05 x 0.064 x 1.8 = 0.77, so Size 1.8 fits. Fit to Frame (on by default) shrinks a line that would still run out of the frame, but a look that fits by itself keeps its intended size. For long sentences, use Size 0.8 or less, or split the text into lines with `\n`.
 
 **Height.** Lines step down by 0.114 x Size x `LineSpacing` of the frame height in 16:9 (0.064 in 1:1, 0.036 in 9:16), in every font. Fit to Frame counts that much for each line, with the room above and below the letters, and shrinks a text that takes more than 0.84 of the frame height: in 16:9, one line above Size 7.4, two lines above 3.7, three above 2.5.
+
+**One big word or number in the exact middle.** The block counts the room above and below the letters, so in some fonts capitals and digits don't stand in its middle. In 16:9 they stand higher by this much of the frame height: Vazirmatn 0.009 x Size, Anton 0.007, Oswald 0.004. They stand lower: Courier New and Times New Roman 0.006, Archivo Black and Barlow 0.005, Arial, Bangers, Fredoka and Georgia 0.004. In the other fonts it is 0.003 or less. Move `Center`'s y the other way: a "3" in Anton at Size 13 (with Fit to Frame off) is in the middle with y = 0.5 - 0.007 x 13 = 0.409. At 0.5 its top is cut off.
 
 **Fonts TextizoFX carries** (they work on every computer that has TextizoFX, Windows and Mac): <!-- fonts -->
 Anton, Archivo Black, Bangers, Barlow, Bebas Neue, Fredoka, Inter, Kanit, Luckiest Guy, Montserrat, Nunito, Open Sans, Oswald, Permanent Marker, Poppins, Roboto, Rubik, Vazirmatn
@@ -365,6 +368,8 @@ For example, a yellow fill: in the node `ShadingProxyRedRed` 1, `ShadingProxyRed
 | `MotionBlurSamples` | Quality, 1 to 10. Use `2` |
 | `MotionBlurBias` | `0` |
 | `MotionBlurSampleSpread` | `1` |
+
+Write these names in full. `MotionBlur` and `ShutterAngle` alone are Fusion's own, which every node has on its Settings tab: that blur draws the whole node a few times over, and a fast word shows as separate copies.
 
 ## 9. TextizoFX's own controls
 
@@ -988,13 +993,13 @@ Every value a look can set. "Goes in" says where it is written (section 2): `nod
 - **Pasted, the text just comes in letter by letter:** the rows' settings are written as inputs of the node instead of in `TextizoStore` (section 2). Looks made with this guide before 24 December 2026 have this; Load Look... still reads them.
 - **No text shows at all:** Sync to Speech is on without keys on Words Shown (section 5).
 - **The words vanish at some frame:** Words Shown has a key with 0 there. A script's `AddModifier` puts one at the playhead (section 16).
-- **Several TextizoFX nodes, and the render stops with "The Fusion composition ... could not be processed successfully"** (Windows, up to TextizoFX 1.5.7): Merges join them, one for both or one for each. Connect each text to the next one's Source instead (section 16).
+- **Several TextizoFX nodes, and the render stops with "The Fusion composition ... could not be processed successfully"** (Windows, up to TextizoFX 1.5.7): Merges join them, one for both or one for each. Update to TextizoFX 1.5.8, which renders them, or connect each text to the next one's Source instead (section 16).
 
 ## 16. Lyrics, subtitles and long speech (Fusion page)
 
 One TextizoFX node holds what is on the screen together: one to three lines, their words timed by one set of keys ("Words timed to speech or music", section 5). A song is several such nodes in one composition, one per screen, in a chain: each takes the one before it as its Source and draws over its picture. A node draws nothing before its first word, so all of them stay in the composition from start to end.
 
-Never join TextizoFX nodes with Merges: not two of them on one Merge, and not a Merge of its own for each. Up to TextizoFX 1.5.7 that fails to render on Windows when two of them are on screen and one has keys, or an expression that reads another node ("The Fusion composition ... could not be processed successfully"). The chain gives the same picture. To put it over a clip, one Merge is enough: the last text goes into its foreground input.
+Never join TextizoFX nodes with Merges: not two of them on one Merge, and not a Merge of its own for each. TextizoFX 1.5.8 renders that too, but up to 1.5.7 it fails on Windows when two of them are on screen and one has keys, or an expression that reads another node ("The Fusion composition ... could not be processed successfully"). The chain works in every version and gives the same picture. To put it over a clip, one Merge is enough: the last text goes into its foreground input.
 
 **Plan it first:**
 
@@ -1093,6 +1098,7 @@ comp.Paste(bmd.readstring(text))      # text: the whole file. comp.Paste(text) p
 comp.FindTool("MediaOut1").ConnectInput("Input", comp.FindTool("Screen2"))   # the last screen
 ```
 
+- `bmd` is there in a script Resolve runs itself (its Console, Workspace > Scripts). Elsewhere, Resolve's own MCP server included, put `import DaVinciResolveScript as bmd` first.
 - **A node pasted while another one is selected comes after it**: that one's picture goes into its Source, and the new text draws over it. So screens can also be pasted one by one, each with the one before still selected: that makes the chain, and the last node goes to MediaOut1.
 - A pasted node whose name is taken gets a new one (`TextizoFX1_1`) and keeps its own keys. The node named in the file's `ActiveTool` is `comp.ActiveTool` after pasting.
 - Fusion renames the splines it pastes, so `comp.FindTool("Screen1Words")` finds nothing. Get them through the input they drive: `comp.FindTool("Screen1").InSyncWords.GetConnectedOutput().GetTool()`.

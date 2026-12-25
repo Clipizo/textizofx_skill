@@ -30,7 +30,7 @@ You make looks for **TextizoFX**, an animated text plugin (OpenFX) for DaVinci R
    - whether it goes over footage, and whether the video is vertical (9:16).
 
    Use the house style from guide section 10 unless the user wants something else.
-2. **Ask where to save** (once per session; remember the answer), unless the user already named a folder. Show the real paths from `python tools/textizofx_look.py where`. The options:
+2. **Ask where to save** (once per session; remember the answer), unless the user already named a folder or told you not to ask (then leave it in `my-looks/`, step 5). Show the real paths from `python tools/textizofx_look.py where`. The options:
    1. **TextizoFX's My Looks folder** (recommended): the look is in TextizoFX's Look menu from the next time DaVinci Resolve starts, in Browse Looks... (Windows) right away, and Load Look... opens there.
    2. **Resolve's Settings folder**, for the Fusion page (Settings > Load… on a TextizoFX node opens it).
    3. **Downloads/TextizoFX Looks.** Easy to find.

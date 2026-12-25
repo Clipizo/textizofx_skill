@@ -24,6 +24,7 @@ import os
 import re
 import shutil
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.dirname(HERE)
@@ -31,7 +32,6 @@ INPUTS_PATH = os.path.join(KIT, "reference", "inputs.json")
 PRESETS = os.path.join(KIT, "presets")
 MY_LOOKS = os.path.join(KIT, "my-looks")
 NODE_KIND = "ofx.com.clipizo.textizofx"
-OTHER_NODES = ("ofx.com.clipizo.textizocaptions", "ofx.com.clipizo.captionizofx", "ofx.com.clipizo.popizo")
 
 PAGES = ("In", "Out")
 ROWS = ("opacity", "blur", "center", "size", "tracking", "rotation", "explosion")
@@ -62,27 +62,11 @@ BLUR_CAP_1080 = 30.0 / (1080 * 0.10)  # the Blur row stops growing above this at
 SOFTNESS_CAP_1080 = 14.0 / (1080 * 0.10)  # shading softness stops growing above this at 1080p
 EFFECTS = ("Glow", "Fire", "Frost", "Smoke", "Electric", "Rays", "Shine", "Sparkle", "Glitch", "Dust", "Float")
 
-# Rough layout estimates (Size 1 = Text+ 0.08: one em is 0.064 x Size of the frame width). Arial advance widths per
-# 1000 em; other fonts scale them.
-ARIAL_WIDTHS = dict(zip(
-    " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~",
-    [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278] + [556] * 10 +
-    [278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722,
-     778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500,
-     556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500,
-     500, 500, 334, 260, 334, 584]))
-# Measured in TextizoFX (the drawn width of three samples at Size 1, the widest of the three, against these
-# Arial widths); a Bold style multiplies by 1.07. TextizoFX scales each font by its own height, so heavy fonts are less
-# wide than their names suggest (Arial Black 0.87).
-FONT_WIDTH_FACTOR = {"Arial": 0.89, "Arial Black": 0.87, "Verdana": 0.92, "Tahoma": 0.82, "Trebuchet MS": 0.86,
-                     "Georgia": 0.9, "Times New Roman": 0.89, "Impact": 0.76, "Comic Sans MS": 0.75,
-                     "Anton": 0.6, "Bebas Neue": 0.63, "Oswald": 0.58, "Bangers": 0.8, "Archivo Black": 1.13,
-                     "Luckiest Guy": 1.18, "Montserrat": 0.93, "Poppins": 0.79, "Kanit": 0.68, "Fredoka": 0.8,
-                     "Rubik": 0.91, "Inter": 0.87, "Open Sans": 0.79, "Roboto": 0.81, "Nunito": 0.73, "Barlow": 0.79,
-                     "Permanent Marker": 0.8, "Vazirmatn": 0.62}
-COURIER_EM = 0.53  # Courier New: every character, measured as above
+# Rough layout estimates (Size 1 = Text+ 0.08: one em is 0.064 x Size of the frame width). TextizoFX scales each font by its own
+# height, so heavy and condensed fonts are less wide than their names suggest. The letters' widths come from the font files
+# (reference/inputs.json "font_widths": letter_widths below).
 EM_PER_SIZE = 0.064
-# The same in height: Size 1 makes the font's own height (its ascent and descent) 0.064 of the frame width, and lines step
+# In height: Size 1 makes the font's own height (its ascent and descent) 0.064 of the frame width, and lines step
 # down by just that. From the font files, in shares of it: how high capitals, digits and tall letters reach, how high the
 # small ones, how deep g j p q y go, and how far under Center the baseline of one line lies (Vertical Anchor: Center).
 FONT_HEIGHTS = {"Arial": (0.65, 0.46, 0.19, 0.353), "Arial Black": (0.52, 0.37, 0.15, 0.245), "Verdana": (0.63, 0.45, 0.17, 0.325),
@@ -111,14 +95,25 @@ class Table:
         self.fields = {}
         self.items = []
         self.duplicates = []
+        self.own = []  # (an engine tool's: the node's own buttons and menus, by name)
+
+    def saved(self):
+        """Whether Resolve wrote this node: only it writes all those buttons and menus."""
+        return len(self.own) > 4
 
     def get(self, key, default=None):
         return self.fields.get(key, default)
 
 
 class Ref:
-    def __init__(self, name):
+    """An input another node drives: `source` is that node, `missing` whether the file lacks it, `rest` the value its last key
+    leaves (find_tools)."""
+
+    def __init__(self, name, source=None):
         self.name = name
+        self.source = source
+        self.missing = False
+        self.rest = None
 
 
 TOKEN_RE = re.compile(r"""
@@ -278,7 +273,7 @@ def input_value(entry):
     if not isinstance(entry, Table) or entry.kind != "Input":
         return None
     if "SourceOp" in entry.fields:
-        return Ref("connected to " + str(entry.fields.get("SourceOp")))
+        return Ref("connected to " + str(entry.fields.get("SourceOp")), str(entry.fields.get("SourceOp")))
     return entry.fields.get("Value")
 
 
@@ -304,6 +299,7 @@ def load_inputs():
         data["by_node"] = by_node
         data["by_param"] = by_param
         data["by_store"] = by_store
+        data["own"] = set(data.get("own") or ())
         _DATA = data
     return _DATA
 
@@ -541,6 +537,14 @@ def store_text(values, data):
     return "\n".join(lines + [STORE_END + "\t2"]) + "\n"
 
 
+# What every node has from Fusion itself (its Settings tab and masks), as Resolve 21.2's GetInputList names them.
+FUSION_OWN = set("""AllowResize ApplyMaskInverted Blank1 Blank2 Blank4 Blank5 Blank6 Blend CenterBias Comments CommentsNest CorrectEdges
+    EffectMask EffectMask_LayerSelect EndRenderScript EndRenderScripts FitMask FrameRenderScript FrameRenderScriptNest HideInputs LayerSpacer
+    LayersNest MaskChannel MaskClipBlack MaskClipWhite MaskHigh MaskLow MaterialID MotionBlur MultiplyByMask ObjectID ProcessAlpha ProcessBlue
+    ProcessGreen ProcessLayers ProcessLayersCustom ProcessRed ProcessWhenBlendIs00 Quality SampleSpread SettingsNest ShutterAngle
+    Source_LayerSelect StartRenderScript StartRenderScripts UseGPU UseMaterial UseObject""".split())
+
+
 def engine_tool(tool, data, report=None):
     """A TextizoFX node (or a Textizo preset) as a tool whose Inputs are the engine's."""
     inputs = tool.get("Inputs")
@@ -552,6 +556,7 @@ def engine_tool(tool, data, report=None):
     t.duplicates = list(inputs.duplicates)
     preset = tool.kind == "Fuse.Textizo"
     kept, lost, differ = None, [], []
+    own, foreign, fusion = out.own, [], []
     for name, entry in inputs.fields.items():
         if not isinstance(entry, Table) or entry.kind != "Input":
             if report:
@@ -571,11 +576,23 @@ def engine_tool(tool, data, report=None):
             if report and not isinstance(value, Ref):
                 report.error('Source takes another node\'s picture: Source = Input { SourceOp = "Screen1", Source = "Output", },')
             continue
+        elif name in data["own"]:
+            own.append(name)
+            continue
+        elif name in FUSION_OWN:
+            if name == "MotionBlur" and value != 0:
+                if report:
+                    report.warn("MotionBlur is Fusion's own blur, not TextizoFX's: it draws the whole node a few times over, so a fast word "
+                                "shows as separate copies. TextizoFX's is MotionBlurEnable (guide section 8)")
+            else:
+                fusion.append(name)
+            continue
         else:
             input_id, value = node_to_engine(name, value, data)
             if input_id is None:
-                if report:
+                if tool.kind == NODE_KIND and report:
                     report.error(value)
+                foreign.append(name)
                 continue
             if data["inputs"][input_id]["node"].get("store"):
                 lost.append(input_id)
@@ -587,7 +604,13 @@ def engine_tool(tool, data, report=None):
             differ.append(input_id)
         t.fields[input_id] = e = Table("Input")
         e.fields["Value"] = value
+    if report and fusion:
+        report.note("%s: Fusion's own, on every node (the Settings tab). TextizoFX doesn't read them, and a look needs none" % ", ".join(fusion))
+    if report and foreign and tool.kind != NODE_KIND:
+        report.note("%d inputs TextizoFX doesn't have are left out (%s%s)" % (len(foreign), ", ".join(foreign[:3]), ", ..." if len(foreign) > 3 else ""))
     if report and tool.kind == NODE_KIND:
+        if own and not out.saved():
+            report.error("%s: TextizoFX's own buttons and menus, not settings of a look. Leave them out" % ", ".join(own))
         names = [data["inputs"][i]["node"]["name"] for i in lost if kept is None or i not in kept]
         if names:
             report.warn("%d settings (%s%s) are written as inputs of the node: Load Look... reads them, but pasted or dropped on the "
@@ -600,6 +623,13 @@ def engine_tool(tool, data, report=None):
     return out
 
 
+def last_key(spline):
+    """The value a BezierSpline's last key leaves, or None (another kind of node, or none in the file)."""
+    keys = spline.get("KeyFrames") if isinstance(spline, Table) else None
+    keys = {f: k.items[0] for f, k in keys.fields.items() if is_number(f) and isinstance(k, Table) and k.items} if isinstance(keys, Table) else {}
+    return keys[max(keys)] if keys and is_number(keys[max(keys)]) else None
+
+
 def find_tools(root, data, report=None):
     """[(name, engine tool, kind)] of the TextizoFX nodes (and Textizo presets) in a settings file, other nodes."""
     tools = root.get("Tools")
@@ -607,8 +637,14 @@ def find_tools(root, data, report=None):
         raise ValueError("no Tools = ordered() { ... } block")
     found, others = [], []
     for name, tool in tools.fields.items():
-        if isinstance(tool, Table) and (tool.kind == NODE_KIND or tool.kind == "Fuse.Textizo" or tool.kind in OTHER_NODES):
-            found.append((name, engine_tool(tool, data, report), tool.kind))
+        if isinstance(tool, Table) and tool.kind in (NODE_KIND, "Fuse.Textizo"):
+            engine = engine_tool(tool, data, report)
+            for entry in engine.get("Inputs").fields.values():
+                value = entry.fields.get("Value")
+                if isinstance(value, Ref) and value.source:
+                    value.missing = value.source not in tools.fields
+                    value.rest = last_key(tools.fields.get(value.source))
+            found.append((name, engine, tool.kind))
         elif isinstance(tool, Table):
             others.append((name, tool.kind))
     return found, others
@@ -794,11 +830,18 @@ class Report:
         self.notes.append(msg)
 
 
+def can_be_driven(spec):
+    """Whether Fusion can key an input or connect it to another node: one the node itself has, and no text (Fusion gives an
+    OpenFX text a key on every frame)."""
+    node = spec.get("node") or {}
+    return bool(node) and not node.get("store") and node.get("kind") not in ("string", "gradient", "push")
+
+
 def check_type(spec, value):
     """None when `value` fits the input, else a short reason."""
     dtype = spec.get("type")
     if isinstance(value, Ref):
-        if dtype == "LookUpTable" or spec.get("keyed"):
+        if dtype == "LookUpTable" or spec.get("keyed") or value.source and can_be_driven(spec):
             return None
         return value.name if value.name.startswith("FuID") else "is connected to another node"
     kind = (spec.get("node") or {}).get("kind")
@@ -833,14 +876,35 @@ def check_type(spec, value):
     return None
 
 
+def style_key(style):
+    """A style's name as the widths' table is searched: "Semi Bold Italic" -> "semibold", "Regular" -> ""."""
+    return re.sub(r"regular|italic|oblique|[\s_-]", "", (style or "").lower())
+
+
+def letter_widths(font, style):
+    """(widths, small, capitals, others) of `font` in `style`: Regular's characters from space to ~ in thousandths of the font's
+    height, and how much wider the style is in each kind of them. A font the kit doesn't know counts as Arial."""
+    fonts = load_inputs()["font_widths"]
+    family = font if font in fonts else next((f for f in sorted(fonts, key=len, reverse=True) if font.startswith(f + " ")), None)
+    wanted = style_key((font[len(family):] if family else "") + " " + (style or ""))
+    styles = {style_key(name): text for name, text in fonts[family or "Arial"].items()}
+    if wanted not in styles:  # (a weight the table lacks: as wide as Bold, or as Regular)
+        wanted = "bold" if re.search("bold|black|heavy", wanted) and "bold" in styles else ""
+    wider = [float(x) for x in styles[wanted].split()] if wanted else [1.0, 1.0, 1.0]
+    return [int(x) for x in styles[""].split()], *wider
+
+
 def em_widths(text, font, style):
-    """Advance width of `text` in ems (rough: Arial metrics scaled per font)."""
-    if font == "Courier New":
-        return COURIER_EM * len(text)
-    factor = FONT_WIDTH_FACTOR.get(font, 1.0)
-    if "bold" in (style or "").lower() and font != "Arial Black":
-        factor *= 1.07
-    return sum(ARIAL_WIDTHS.get(ch, 556) for ch in text) / 1000.0 * factor
+    """Width of `text` in ems (its letters' own widths, without kerning)."""
+    widths, small, capitals, others = letter_widths(font, style)
+    total = 0.0
+    for ch in unicodedata.normalize("NFC", text):
+        if unicodedata.combining(ch):
+            continue
+        plain = unicodedata.normalize("NFD", ch)[0]  # (an accented letter is as wide as its plain one)
+        width = widths[ord(plain) - 32] if " " <= plain <= "~" else widths[ord("n") - 32]
+        total += width * (small if plain.islower() else capitals if plain.isupper() else others)
+    return total / 1000.0
 
 
 def check_layout(values, spec_inputs, report, aspect):
@@ -922,7 +986,7 @@ def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.
     for dup in inputs_table.duplicates:
         report.warn("%s is written twice; the last one wins" % dup)
     values = {}
-    internal = []
+    internal, driven = [], []
     for input_id, entry in inputs_table.fields.items():
         spec = spec_inputs.get(input_id)
         value = input_value(entry)
@@ -935,6 +999,13 @@ def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.
         if reason:
             report.error("%s %s (it is %s)" % ((spec.get("node") or {}).get("name", input_id), reason, describe(value)))
             continue
+        if isinstance(value, Ref) and value.missing:
+            report.warn("%s takes its keys from %s, which is not in the file: write that BezierSpline too" % (spec["node"]["name"], value.source))
+        if isinstance(value, Ref) and not spec.get("keyed") and can_be_driven(spec):
+            driven.append("%s by %s" % (spec["node"]["name"], value.source))
+            value = value.rest  # (the checks below look at where its keys come to rest)
+            if value is None:
+                continue
         values[input_id] = value
 
     def num(input_id):
@@ -981,7 +1052,13 @@ def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.
         if is_number(letters) and letters >= 0.5 and num("Fx%sOn" % effect) >= 0.5:
             report.warn("Fx%sLetters is %s: Selected Letters and Other Letters need letters picked in the viewer, which "
                         "a look can't carry; use 0 (All Letters)" % (effect, fmt_num(letters)))
-    if internal:
+    if driven:
+        report.note("driven by another node: %s. That works on the Fusion page; on the Edit page Load Look... takes no keys, so there it is "
+                    "keyed by hand" % ", ".join(driven))
+    if tool.saved():
+        report.note("Resolve saved this node: %d of its inputs are TextizoFX's own buttons, menus and states, and nothing to check" % (
+            len(tool.own) + len(internal)))
+    elif internal:
         report.note("%d inputs TextizoFX keeps for itself were left as given (%s%s)" % (
             len(internal), ", ".join(internal[:4]), ", ..." if len(internal) > 4 else ""))
     layout = check_layout(values, spec_inputs, report, aspect)
@@ -1133,7 +1210,7 @@ def check_tool(tool_name, tool, data, report, clip_frames=None, aspect=16.0 / 9.
         elif has(element_id) != has(proxy_id):
             given, other = (element_id, proxy_id) if has(element_id) else (proxy_id, element_id)
             default = plain_default(spec_inputs.get(other, {}).get("default"))
-            if not same_value(values[given], default):
+            if not same_value(values[given], default) and (values[given] or default):
                 report.warn("%s is %s but %s is left out: element %d is the one the Shading page shows; write both "
                             "with the same value" % (given, describe(values[given]), other, active_index))
     shading_lines = []
@@ -1911,6 +1988,8 @@ def look_to_spec(path, data):
     def get(input_id):
         covered.add(input_id)
         v = values.get(input_id)
+        if isinstance(v, Ref):  # (a spec has no keys: the value they come to rest at)
+            v = v.rest
         if v is None:
             d = spec_inputs.get(input_id, {}).get("default")
             return make_fuid(d) if (spec_inputs.get(input_id, {}).get("node") or {}).get("kind") == "choice_id" and isinstance(d, str) else d
@@ -1926,8 +2005,8 @@ def look_to_spec(path, data):
         return v
 
     words = []
-    spline = read_setting(path).get("Tools").fields.get(WORDS_SPLINE)
-    if isinstance(spline, Table) and isinstance(spline.get("KeyFrames"), Table) and isinstance(values.get("InSyncWords"), Ref):
+    spline = read_setting(path).get("Tools").fields.get(getattr(values.get("InSyncWords"), "source", None))
+    if isinstance(spline, Table) and isinstance(spline.get("KeyFrames"), Table):
         for frame, key in sorted(spline.get("KeyFrames").fields.items()):
             if isinstance(key, Table) and key.items and is_number(key.items[0]) and key.items[0] == len(words) + 1:
                 words.append(int(frame))
@@ -2081,6 +2160,10 @@ def cmd_to_spec(args):
     except (OSError, ValueError) as exc:
         print(exc)
         return 1
+    keyed = [name for name, v in engine_values(args.file, load_inputs()).items() if isinstance(v, Ref) and v.source and not (
+        name == "InSyncWords" and "words_at" in spec)]
+    if keyed:
+        print("left out, a spec has no place for them: the keys of %s (the spec has the last key's value)" % ", ".join(keyed), file=sys.stderr)
     text = json.dumps(spec, indent=2, ensure_ascii=False)
     if args.out:
         with open(args.out, "w", encoding="utf-8", newline="\n") as handle:
